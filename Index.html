@@ -1,1 +1,3395 @@
-# Bird
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>射雕英雄傳・水墨丹青彈弓武俠</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --jade-deep: #0b252c;
+      --jade-mid: #14444d;
+      --jade-light: #59a59c;
+      --celadon: #a7d7c5;
+      --gold-seal: #d99b38;
+      --cinnabar: #b83227;
+      --parchment: #f4efe2;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #07191f;
+      color: var(--parchment);
+      font-family: 'Noto Serif TC', 'ZCOOL XiaoWei', serif;
+    }
+
+    .font-calligraphy {
+      font-family: 'ZCOOL XiaoWei', 'Noto Serif TC', serif;
+    }
+
+    /* Ink & Wash subtle glass panels */
+    .ink-panel {
+      background: linear-gradient(145deg, rgba(10, 34, 41, 0.88), rgba(18, 56, 63, 0.82));
+      border: 1px solid rgba(167, 215, 197, 0.28);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
+          <div class="flex flex-col items-center leading-tight">
+            <span class="text-[10px] text-teal-200/75">出戰陣容</span>
+            <span id="hudArrowsLeft" class="font-black text-amber-300">4</span>
+          </div>
+
+          <div class="flex flex-col items-center leading-tight">
+            <span class="text-[10px] text-teal-200/75">守關敵軍</span>
+            <span id="hudEnemiesLeft" class="font-black text-rose-300">3</span>
+          </div>
+
+          <div class="hidden flex-col items-center leading-tight sm:flex">
+            <span class="text-[10px] text-teal-200/75">江湖得分</span>
+            <span id="hudScore" class="font-black text-emerald-200">0</span>
+          </div>
+        </div>
+
+        <!-- Right: Action Controls -->
+        <div class="pointer-events-auto flex items-center gap-1.5">
+          <button id="btnTriggerSkillNow" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 text-xs font-black" title="發動絕學 (Space)">
+            施展絕學
+          </button>
+          <button id="btnInspectField" type="button" class="jade-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="巡視敵陣 (Tab)">
+            觀陣
+          </button>
+          <button id="btnOpenHeroes" type="button" class="jade-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="十傑名錄">
+            十傑
+          </button>
+          <button id="btnRestartStage" type="button" class="jade-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="重開本關">
+            重來
+          </button>
+          <button id="btnToggleSound" type="button" class="jade-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="音效開關">
+            ♪
+          </button>
+          <button id="btnToggleFullscreen" type="button" class="jade-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="全螢幕切換">
+            ⛶
+          </button>
+        </div>
+      </header>
+
+      <!-- Bottom-Left Fixed Stage Roster Queue (Non-selectable Ordered Lineup) & Battlefield Minimap -->
+      <div id="bottomHeroStrip" class="pointer-events-none absolute bottom-2 left-2.5 right-2.5 z-20 flex items-end justify-between gap-2 sm:bottom-2.5 sm:left-4 sm:right-4">
+        <div class="ink-panel pointer-events-auto flex max-w-[60%] items-center gap-1.5 overflow-x-auto rounded-xl px-2.5 py-1.5 wuxia-scroll">
+          <span class="shrink-0 pr-1 text-[10px] font-bold tracking-wider text-amber-300/90">本關陣序</span>
+          <div id="heroQuickList" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <div class="ink-panel pointer-events-auto flex items-center gap-2 rounded-xl px-3 py-1.5 text-[11px] text-emerald-100/85">
+          <span id="hudStageTitle" class="hidden font-bold text-amber-200 lg:inline">第1關・牛家村風雲</span>
+          <span class="hidden text-teal-400/50 lg:inline">|</span>
+          <span class="text-[10px] sm:text-[11px]">拖曳彈弓拉弦・空白地帶拖動巡視廣闊戰場・空中點按發動絕學</span>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- 4. WUXIA LOGIN / ENTRANCE OVERLAY                                   -->
+      <!-- =================================================================== -->
+      <div id="loginOverlay" class="fixed inset-0 z-40 flex items-center justify-center bg-gradient-to-b from-[#071d23]/85 via-[#0d333b]/80 to-[#06181d]/90 p-3 backdrop-blur-sm sm:p-5">
+        <div class="ink-panel relative flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl p-4 sm:p-6">
+          <!-- Top Row: Title & Landscape Notice -->
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/20 pb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="seal-badge rounded px-2 py-0.5 text-[11px] font-bold tracking-widest text-amber-100">金庸武俠・丹青彈弓</span>
+                <span class="rounded border border-amber-300/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200">
+                  僅限橫向遊玩・請保持橫屏
+                </span>
+              </div>
+              <h2 class="font-calligraphy mt-1 text-2xl font-black tracking-wide text-amber-200 sm:text-3xl">
+                射雕英雄傳・水墨丹青彈弓武俠
+              </h2>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="loginFullscreenBtn" type="button" class="jade-btn rounded-xl px-3 py-2 text-xs font-bold">
+                ⛶ 全螢幕模式
+              </button>
+              <button id="loginLevelBtn" type="button" class="jade-btn rounded-xl px-3 py-2 text-xs font-bold">
+                選關 (1–30)
+              </button>
+            </div>
+          </div>
+
+          <!-- Middle Grid: Left Animated Hero Gallery (Informational) | Right Stage & Rules -->
+          <div class="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto wuxia-scroll md:grid-cols-12">
+            <!-- Left 7 cols: 10 Condor Heroes & Live Animated Showcase (Preview Only) -->
+            <div class="flex flex-col gap-3 md:col-span-7">
+              <div class="flex items-center gap-3 rounded-xl border border-emerald-200/20 bg-slate-950/55 p-3">
+                <div class="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-amber-300/50 bg-gradient-to-b from-teal-950 to-slate-950">
+                  <canvas id="loginHeroCanvas" width="160" height="160" class="h-full w-full"></canvas>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span id="loginSelectedHeroName" class="text-lg font-black text-amber-200">郭靖</span>
+                    <span id="loginSelectedHeroRole" class="rounded bg-emerald-900/70 px-2 py-0.5 text-[11px] text-emerald-200">郭大俠</span>
+                  </div>
+                  <div id="loginSelectedHeroSkill" class="mt-0.5 text-xs font-bold text-amber-300">
+                    降龍十八掌・亢龍有悔
+                  </div>
+                  <p id="loginSelectedHeroDesc" class="mt-1 text-xs leading-snug text-teal-100/85">
+                    凝出金龍氣勁震波，轟碎木石樓閣並重創周遭敵軍。
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <div class="mb-1.5 flex items-center justify-between text-xs text-teal-200/80">
+                  <span>射雕十傑圖鑑（點擊檢視動態英姿・每關由系統依劇情編排固定陣容）</span>
+                  <span class="text-amber-300">固定陣容出戰</span>
+                </div>
+                <div id="loginHeroGrid" class="grid grid-cols-5 gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Right 5 cols: Stage Briefing, Architecture & Enemy Skills -->
+            <div class="flex flex-col justify-between gap-3 rounded-xl border border-emerald-200/20 bg-slate-950/45 p-3.5 md:col-span-5">
+              <div class="space-y-2 text-xs leading-relaxed text-teal-100/90">
+                <div class="flex items-center justify-between rounded-lg border border-emerald-300/20 bg-teal-950/70 px-3 py-2">
+                  <span class="text-teal-200/80">目前選定關卡</span>
+                  <span id="loginSelectedStageText" class="font-black text-amber-300">第 1 關・牛家村風雲</span>
+                </div>
+
+                <p>
+                  <span class="font-bold text-amber-200">廣闊青綠戰場：</span>戰場橫幅擴展至數倍闊度，開局鏡頭自動巡視敵營，瞄準時可拖曳空白畫面或點擊上方「觀陣」巡視遠處要塞。
+                </p>
+                <p>
+                  <span class="font-bold text-amber-200">固定俠客陣序：</span>玩家不可隨意更換角色，每關依江湖劇情編排 <span class="text-emerald-200">3 至 5 位固定出戰俠客</span>，考驗對每位高手獨特絕學的掌握！
+                </p>
+                <p>
+                  <span class="font-bold text-rose-300">樓閣與敵軍護體：</span>敵人駐守於飛簷木亭、石砌箭樓與青瓦高台之上，並會施展玄盾、內力結界與毒霧干擾。
+                </p>
+              </div>
+
+              <button id="btnStartAdventure" type="button" class="gold-btn mt-2 w-full rounded-xl py-3 text-base font-black tracking-widest">
+                拔弓入江湖・開始闖關
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- 5. LEVEL SELECTOR MODAL (ALL 30 STAGES)                              -->
+      <!-- =================================================================== -->
+      <div id="levelSelectModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div class="ink-panel flex max-h-[88vh] w-full max-w-3xl flex-col rounded-2xl p-4 sm:p-5">
+          <div class="mb-3 flex items-center justify-between border-b border-emerald-200/20 pb-2.5">
+            <div>
+              <h3 class="font-calligraphy text-xl font-bold text-amber-200 sm:text-2xl">江湖三十關・關卡選擇</h3>
+              <p class="text-xs text-teal-200/80">所有 30 關皆已開放，每關配備專屬固定俠客陣容與廣闊要塞防線</p>
+            </div>
+            <button id="btnCloseLevelSelect" type="button" class="jade-btn rounded-lg px-3 py-1.5 text-xs font-bold">
+              關閉 ✕
+            </button>
+          </div>
+          <div id="levelGrid" class="grid grid-cols-5 gap-2 overflow-y-auto pr-1 wuxia-scroll sm:grid-cols-6 md:grid-cols-10"></div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- 6. TEN HEROES ROSTER MODAL (READ-ONLY ENCYCLOPEDIA)                 -->
+      <!-- =================================================================== -->
+      <div id="heroesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div class="ink-panel flex max-h-[88vh] w-full max-w-4xl flex-col rounded-2xl p-4 sm:p-5">
+          <div class="mb-3 flex items-center justify-between border-b border-emerald-200/20 pb-2.5">
+            <div>
+              <h3 class="font-calligraphy text-xl font-bold text-amber-200 sm:text-2xl">射雕十傑・絕學圖鑑</h3>
+              <p class="text-xs text-teal-200/80">每關出戰俠客皆依劇情固定編排（不可自選），箭矢飛行途中點擊畫面或按空白鍵施放絕學</p>
+            </div>
+            <button id="btnCloseHeroes" type="button" class="jade-btn rounded-lg px-3 py-1.5 text-xs font-bold">
+              關閉 ✕
+            </button>
+          </div>
+          <div id="heroesModalGrid" class="grid grid-cols-1 gap-2.5 overflow-y-auto pr-1 wuxia-scroll sm:grid-cols-2"></div>
+        </div>
+      </div>
+
+      <!-- Center: Stage & Counter Pills -->
+      <div class="ink-panel pointer-events-auto flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs sm:gap-3 sm:px-3.5">
+        <button id="btnOpenLevelSelect" type="button" class="flex items-center gap-1 rounded-lg bg-teal-900/70 px-2 py-1 font-bold text-amber-200 hover:bg-teal-800/80" title="選擇關卡 (1-30)">
+          <span id="hudStageLabel">第 1 / 30 關</span>
+          <span class="text-[10px] text-emerald-300">▾</span>
+        </button>
+
+        <div class="flex flex-col items-center leading-tight">
+          <span class="text-[10px] text-teal-200/75">剩餘弓箭</span>
+          <span id="hudArrowsLeft" class="font-black text-amber-300">4</span>
+        </div>
+
+        <div class="flex flex-col items-center leading-tight">
+          <span class="text-[10px] text-teal-200/75">守關敵軍</span>
+          <span id="hudEnemiesLeft" class="font-black text-rose-300">3</span>
+        </div>
+
+        <div class="hidden flex-col items-center leading-tight sm:flex">
+          <span class="text-[10px] text-teal-200/75">江湖得分</span>
+          <span id="hudScore" class="font-black text-emerald-200">0</span>
+        </div>
+      </div>
+
+      <!-- Right: Action Controls -->
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <button id="btnTriggerSkillNow" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 text-xs font-black" title="發動絕學 (Space)">
+          施展絕學
+        </button>
+        <button id="btnOpenHeroes" type="button" class="jade-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="十傑名錄">
+          十傑
+        </button>
+        <button id="btnRestartStage" type="button" class="jade-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="重開本關">
+          重來
+        </button>
+        <button id="btnToggleSound" type="button" class="jade-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="音效開關">
+          ♪
+        </button>
+        <button id="btnToggleFullscreen" type="button" class="jade-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="全螢幕切換">
+          ⛶
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom-Left Compact Hero Roster Strip (Quick Switch Before Shot) -->
+    <div id="bottomHeroStrip" class="pointer-events-none absolute bottom-2 left-2.5 right-2.5 z-20 flex items-end justify-between gap-2 sm:bottom-2.5 sm:left-4 sm:right-4">
+      <div class="ink-panel pointer-events-auto flex max-w-[72%] items-center gap-1.5 overflow-x-auto rounded-xl px-2 py-1 wuxia-scroll">
+        <span class="shrink-0 pr-1 text-[10px] font-bold tracking-wider text-amber-300/90">出戰俠客</span>
+        <div id="heroQuickList" class="flex items-center gap-1.5"></div>
+      </div>
+
+      <div class="ink-panel pointer-events-auto hidden items-center gap-2 rounded-xl px-3 py-1.5 text-[11px] text-emerald-100/85 md:flex">
+        <span id="hudStageTitle" class="font-bold text-amber-200">第1關・牛家村風雲</span>
+        <span class="text-teal-400/50">|</span>
+        <span>拖曳彈弓拉弦瞄準・放開射出・空中再點觸發絕學</span>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 4. WUXIA LOGIN / ENTRANCE OVERLAY                                   -->
+    <!-- =================================================================== -->
+    <div id="loginOverlay" class="fixed inset-0 z-40 flex items-center justify-center bg-gradient-to-b from-[#071d23]/85 via-[#0d333b]/80 to-[#06181d]/90 p-3 backdrop-blur-sm sm:p-5">
+      <div class="ink-panel relative flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl p-4 sm:p-6">
+        <!-- Top Row: Title & Landscape Notice -->
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/20 pb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="seal-badge rounded px-2 py-0.5 text-[11px] font-bold tracking-widest text-amber-100">金庸武俠・丹青彈弓</span>
+              <span class="rounded border border-amber-300/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200">
+                僅限橫向遊玩・請保持橫屏
+              </span>
+            </div>
+            <h2 class="font-calligraphy mt-1 text-2xl font-black tracking-wide text-amber-200 sm:text-3xl">
+              射雕英雄傳・水墨丹青彈弓武俠
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="loginFullscreenBtn" type="button" class="jade-btn rounded-xl px-3 py-2 text-xs font-bold">
+              ⛶ 全螢幕模式
+            </button>
+            <button id="loginLevelBtn" type="button" class="jade-btn rounded-xl px-3 py-2 text-xs font-bold">
+              選關 (1–30)
+            </button>
+          </div>
+        </div>
+
+        <!-- Middle Grid: Left Animated Hero Preview & Selector | Right Stage & Rules -->
+        <div class="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto wuxia-scroll md:grid-cols-12">
+          <!-- Left 7 cols: 10 Condor Heroes & Live Animated Showcase -->
+          <div class="flex flex-col gap-3 md:col-span-7">
+            <div class="flex items-center gap-3 rounded-xl border border-emerald-200/20 bg-slate-950/55 p-3">
+              <div class="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-amber-300/50 bg-gradient-to-b from-teal-950 to-slate-950">
+                <canvas id="loginHeroCanvas" width="160" height="160" class="h-full w-full"></canvas>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span id="loginSelectedHeroName" class="text-lg font-black text-amber-200">郭靖</span>
+                  <span id="loginSelectedHeroRole" class="rounded bg-emerald-900/70 px-2 py-0.5 text-[11px] text-emerald-200">郭大俠</span>
+                </div>
+                <div id="loginSelectedHeroSkill" class="mt-0.5 text-xs font-bold text-amber-300">
+                  降龍十八掌・亢龍有悔
+                </div>
+                <p id="loginSelectedHeroDesc" class="mt-1 text-xs leading-snug text-teal-100/85">
+                  氣勁震盪碎石破陣，飛出後再點螢幕或按空白鍵發動！
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div class="mb-1.5 flex items-center justify-between text-xs text-teal-200/80">
+                <span>選擇出戰俠客（共十位・各具專屬絕學與特效）</span>
+                <span class="text-amber-300">可隨時切換</span>
+              </div>
+              <div id="loginHeroGrid" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Right 5 cols: Stage Briefing, Architecture & Enemy Skills -->
+          <div class="flex flex-col justify-between gap-3 rounded-xl border border-emerald-200/20 bg-slate-950/45 p-3.5 md:col-span-5">
+            <div class="space-y-2.5 text-xs leading-relaxed text-teal-100/90">
+              <div class="flex items-center justify-between rounded-lg bg-teal-950/70 px-3 py-2 border border-emerald-300/20">
+                <span class="text-teal-200/80">目前選定關卡</span>
+                <span id="loginSelectedStageText" class="font-black text-amber-300">第 1 關・牛家村風雲</span>
+              </div>
+
+              <p>
+                <span class="font-bold text-amber-200">橫向提醒：</span>本局採橫向視角，若直立螢幕將顯示橫向提示；建議開啟全螢幕獲得更開闊丹青視野。
+              </p>
+              <p>
+                <span class="font-bold text-amber-200">樓閣與高處守衛：</span>關卡設有<span class="text-emerald-200">飛簷木亭、石砌箭樓、青瓦高台、吊腳竹木閣樓、牌坊城門樓</span>，部分敵人駐守高處，擊毀結構可令其墜落受創。
+              </p>
+              <p>
+                <span class="font-bold text-rose-300">敵軍防禦技能：</span>敵人會施展<span class="text-amber-200">鐵布衫・玄盾護體、內力結界、毒霧干擾、金鐘罩</span>等技能阻擋，善用十傑絕學破盾清場！
+              </p>
+            </div>
+
+            <button id="btnStartAdventure" type="button" class="gold-btn mt-2 w-full rounded-xl py-3 text-base font-black tracking-widest">
+              拔弓入江湖・開始闖關
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 5. LEVEL SELECTOR MODAL (ALL 30 STAGES)                              -->
+    <!-- =================================================================== -->
+    <div id="levelSelectModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div class="ink-panel flex max-h-[88vh] w-full max-w-3xl flex-col rounded-2xl p-4 sm:p-5">
+        <div class="mb-3 flex items-center justify-between border-b border-emerald-200/20 pb-2.5">
+          <div>
+            <h3 class="font-calligraphy text-xl font-bold text-amber-200 sm:text-2xl">江湖三十關・關卡選擇</h3>
+            <p class="text-xs text-teal-200/80">所有 30 關皆已開放，可自由跳關挑戰不同樓閣與守衛陣型</p>
+          </div>
+          <button id="btnCloseLevelSelect" type="button" class="jade-btn rounded-lg px-3 py-1.5 text-xs font-bold">
+            關閉 ✕
+          </button>
+        </div>
+        <div id="levelGrid" class="grid grid-cols-5 gap-2 overflow-y-auto pr-1 wuxia-scroll sm:grid-cols-6 md:grid-cols-10"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 6. TEN HEROES ROSTER MODAL                                          -->
+    <!-- =================================================================== -->
+    <div id="heroesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div class="ink-panel flex max-h-[88vh] w-full max-w-4xl flex-col rounded-2xl p-4 sm:p-5">
+        <div class="mb-3 flex items-center justify-between border-b border-emerald-200/20 pb-2.5">
+          <div>
+            <h3 class="font-calligraphy text-xl font-bold text-amber-200 sm:text-2xl">射雕十傑・絕學名錄</h3>
+            <p class="text-xs text-teal-200/80">點擊任意俠客即可切換出戰，並於箭矢飛行途中點擊畫面或按空白鍵施放絕學</p>
+          </div>
+          <button id="btnCloseHeroes" type="button" class="jade-btn rounded-lg px-3 py-1.5 text-xs font-bold">
+            關閉 ✕
+          </button>
+        </div>
+        <div id="heroesModalGrid" class="grid grid-cols-1 gap-2.5 overflow-y-auto pr-1 wuxia-scroll sm:grid-cols-2"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 7. STAGE CLEAR / DEFEAT RESULT MODAL                                -->
+    <!-- =================================================================== -->
+    <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div class="ink-panel w-full max-w-md rounded-2xl p-6 text-center">
+        <div id="resultBadge" class="seal-badge mx-auto mb-2 inline-block rounded px-3 py-0.5 text-xs font-bold tracking-widest text-amber-100">
+          破陣捷報
+        </div>
+        <h3 id="resultTitle" class="font-calligraphy text-3xl font-black text-amber-200">關卡制勝！</h3>
+        <p id="resultSubtitle" class="mt-1 text-xs text-teal-100/85">守關敵軍已全數擊退，青綠山河再添俠名。</p>
+
+        <div id="resultStars" class="my-3 text-2xl tracking-widest text-amber-300">★★★</div>
+
+        <div class="mb-5 grid grid-cols-2 gap-2 rounded-xl border border-emerald-200/20 bg-slate-950/60 p-3 text-xs">
+          <div>
+            <div class="text-teal-200/70">本關得分</div>
+            <div id="resultScore" class="mt-0.5 text-base font-black text-amber-300">0</div>
+          </div>
+          <div>
+            <div class="text-teal-200/70">剩餘弓箭獎勵</div>
+            <div id="resultBonus" class="mt-0.5 text-base font-black text-emerald-300">+0</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-2.5">
+          <button id="btnResultReplay" type="button" class="jade-btn flex-1 rounded-xl py-2.5 text-xs font-bold sm:text-sm">
+            再戰本關
+          </button>
+          <button id="btnResultLevels" type="button" class="jade-btn flex-1 rounded-xl py-2.5 text-xs font-bold sm:text-sm">
+            選擇關卡
+          </button>
+          <button id="btnResultNext" type="button" class="gold-btn flex-1 rounded-xl py-2.5 text-xs font-black sm:text-sm">
+            下一關 →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 8. COMPLETE GAME ENGINE, PHYSICS, 30 STAGES, 10 HEROES & INK VFX     -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -----------------------------------------------------------------------
+      // A. SYNTHESIZED WUXIA WEB AUDIO SOUND ENGINE (NO EXTERNAL AUDIO FILES)
+      // -----------------------------------------------------------------------
+      const SoundFX = (() => {
+        let ctx = null;
+        let enabled = true;
+
+        function ensureCtx() {
+          if (!enabled) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              ctx = new AudioCtx();
+            }
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function playTone(freq, endFreq, duration, type = 'triangle', gainVal = 0.12, delay = 0) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        function playNoise(duration, filterFreq = 900, gainVal = 0.09) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const sampleCount = Math.max(1, Math.floor(ac.sampleRate * duration));
+          const buffer = ac.createBuffer(1, sampleCount, ac.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < sampleCount; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleCount * 0.45));
+          }
+          const src = ac.createBufferSource();
+          src.buffer = buffer;
+
+          const filter = ac.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = filterFreq;
+          filter.Q.value = 1.6;
+
+          const gain = ac.createGain();
+          gain.gain.setValueAtTime(gainVal, ac.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + duration);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ac.destination);
+          src.start();
+        }
+
+        return {
+          setEnabled(v) { enabled = v; },
+          isEnabled() { return enabled; },
+          bowPull() { playTone(160, 230, 0.08, 'sine', 0.05); },
+          bowShoot() {
+            playTone(220, 520, 0.16, 'triangle', 0.14);
+            playNoise(0.14, 1500, 0.08);
+          },
+          skillCast(heroId) {
+            switch (heroId) {
+              case 'guojing':
+                playTone(130, 46, 0.42, 'sawtooth', 0.16);
+                playNoise(0.32, 420, 0.14);
+                break;
+              case 'huangrong':
+                playTone(660, 990, 0.18, 'triangle', 0.12);
+                playTone(880, 1320, 0.2, 'sine', 0.1, 0.07);
+                break;
+              case 'yangkang':
+                playTone(520, 190, 0.25, 'sawtooth', 0.12);
+                playNoise(0.18, 2200, 0.09);
+                break;
+              case 'munianci':
+                playTone(780, 1480, 0.22, 'sawtooth', 0.11);
+                break;
+              case 'hongqigong':
+              playTone(320, 640, 0.16, 'triangle', 0.13);
+              playTone(480, 240, 0.22, 'sine', 0.11, 0.08);
+              break;
+            case 'huangyaoshi':
+              playTone(587.33, 880, 0.28, 'sine', 0.12);
+              playTone(783.99, 587.33, 0.3, 'triangle', 0.1, 0.1);
+              break;
+            case 'yideng':
+              playTone(987.77, 1318.5, 0.32, 'sine', 0.12);
+              break;
+            case 'ouyangfeng':
+              playTone(115, 38, 0.45, 'square', 0.12);
+              playNoise(0.35, 320, 0.15);
+              break;
+            case 'zhoubotong':
+              playTone(540, 810, 0.15, 'triangle', 0.11);
+              playTone(620, 930, 0.15, 'triangle', 0.11, 0.06);
+              break;
+            case 'meichaofeng':
+              playTone(740, 180, 0.26, 'sawtooth', 0.13);
+              playNoise(0.2, 2400, 0.1);
+              break;
+            case 'qiuqianren':
+              playTone(180, 75, 0.34, 'sawtooth', 0.14);
+              playNoise(0.24, 900, 0.11);
+              break;
+            case 'ouyangke':
+              playTone(440, 280, 0.16, 'sine', 0.11);
+              playTone(360, 620, 0.2, 'triangle', 0.1, 0.08);
+              break;
+            default:
+              playTone(440, 660, 0.2, 'triangle', 0.12);
+          }
+        },
+        hitWood() { playNoise(0.11, 680, 0.09); playTone(145, 75, 0.09, 'triangle', 0.08); },
+        hitStone() { playNoise(0.14, 1150, 0.11); playTone(110, 52, 0.12, 'square', 0.07); },
+        shieldBlock() { playTone(920, 540, 0.14, 'triangle', 0.1); },
+        enemyDefeat() { playTone(392, 587.33, 0.18, 'triangle', 0.12); playTone(587.33, 783.99, 0.22, 'sine', 0.11, 0.07); },
+        victory() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+            playTone(f, f * 1.02, 0.28, 'triangle', 0.12, idx * 0.11);
+          });
+        },
+        defeat() {
+          [392, 349.23, 311.13, 261.63].forEach((f, idx) => {
+            playTone(f, f * 0.96, 0.26, 'sine', 0.1, idx * 0.13);
+          });
+        }
+      };
+    })();
+
+    // -----------------------------------------------------------------------
+    // B. TEN CONDOR HEROES DEFINITION (10 DISTINCT HEROES & BESPOKE VFX)
+    // -----------------------------------------------------------------------
+    const HEROES = [
+      {
+        id: 'guojing',
+        name: '郭靖',
+        role: '郭大俠・北俠傳人',
+        skillName: '降龍十八掌・亢龍有悔',
+        shortTag: '金龍破甲',
+        desc: '召喚金碧盤龍氣勁咆哮轟擊，釋放毀天滅地掌風震碎石堡並貫穿護盾！',
+        primary: '#f59e0b',
+        secondary: '#fef08a',
+        robe: '#1e3a5f',
+        radius: 21,
+        massMult: 1.34,
+        restitution: 0.34
+      },
+      {
+        id: 'huangrong',
+        name: '黃蓉',
+        role: '丐幫幫主・玲瓏機巧',
+        skillName: '落英神劍掌・碧海潮生',
+        shortTag: '落英追蹤',
+        desc: '漫天灑出追蹤敵軍的粉紅桃花劍氣花瓣與碧綠潮聲波，精準打擊高台守衛！',
+        primary: '#ec4899',
+        secondary: '#fbcfe8',
+        robe: '#0f766e',
+        radius: 19,
+        massMult: 0.96,
+        restitution: 0.52
+      },
+      {
+        id: 'hongqigong',
+        name: '洪七公',
+        role: '九指神丐・豪邁通達',
+        skillName: '打狗棒法・天下無狗',
+        shortTag: '七棒旋陣',
+        desc: '化出七道翠綠竹影打狗棒旋轉飛射，同時橫掃多座建築並震散敵陣！',
+        primary: '#10b981',
+        secondary: '#a7f3d0',
+        robe: '#155e75',
+        radius: 22,
+        massMult: 1.35,
+        restitution: 0.38
+      },
+      {
+        id: 'huangyaoshi',
+        name: '黃藥師',
+        role: '桃花島主・東邪奇才',
+        skillName: '彈指神通・碧海潮生曲',
+        shortTag: '三連破空',
+        desc: '彈射三道極速碧玉指勁氣針並伴隨音波音爆環，直接穿透護盾與牆壁！',
+        primary: '#14b8a6',
+        secondary: '#99f6e4',
+        robe: '#115e59',
+        radius: 20,
+        massMult: 1.04,
+        restitution: 0.48
+      },
+      {
+        id: 'ouyangfeng',
+        name: '歐陽鋒',
+        role: '白駝山主・西毒宗師',
+        skillName: '蛤蟆功・逆轉經脈',
+        shortTag: '劇毒隕震',
+        desc: '膨脹紫毒蛤蟆氣球如隕石下砸，炸出持續腐蝕敵盾與生命力的劇毒瘴氣領域！',
+        primary: '#84cc16',
+        secondary: '#d9f99d',
+        robe: '#3f2e56',
+        radius: 21,
+        massMult: 1.3,
+        restitution: 0.4
+      },
+      {
+        id: 'zhoubotong',
+        name: '周伯通',
+        role: '全真老頑童・左右互搏',
+        skillName: '左右互搏・空明拳',
+        shortTag: '陰陽雙影',
+        desc: '一分為二化出金銀陰陽雙分身呈波浪軌跡夾擊，附帶太極水墨氣旋雙重撞擊！',
+        primary: '#3b82f6',
+        secondary: '#dbeafe',
+        robe: '#1e40af',
+        radius: 19,
+        massMult: 0.98,
+        restitution: 0.55
+      },
+      {
+        id: 'yideng',
+        name: '一燈大師',
+        role: '大理南帝・純陽慈悲',
+        skillName: '一陽指・先天功',
+        shortTag: '純陽金光',
+        desc: '釋放橫貫全場的純陽金蓮雷射光束，瞬間淨化毒霧、瓦解結界並灼燒路徑建築！',
+        primary: '#eab308',
+        secondary: '#fef9c3',
+        robe: '#78350f',
+        radius: 20,
+        massMult: 1.1,
+        restitution: 0.4
+      },
+      {
+        id: 'meichaofeng',
+        name: '梅超風',
+        role: '黑風雙煞・鐵屍魔爪',
+        skillName: '九陰白骨爪・摧心掌',
+        shortTag: '幽冥爪襲',
+        desc: '化作暗紅紫影瞬閃突進，留下五道血紫爪痕與幽魂鬼火，對敵軍造成暴擊撕裂！',
+        primary: '#a855f7',
+        secondary: '#f3e8ff',
+        robe: '#3b0764',
+        radius: 19,
+        massMult: 1.05,
+        restitution: 0.44
+      },
+      {
+        id: 'qiuqianren',
+        name: '裘千仞',
+        role: '鐵掌幫主・水上飄',
+        skillName: '鐵掌水上漂・排山倒海',
+        shortTag: '烈焰推陣',
+        desc: '貼地高速平掠並轟出雙重赤焰鐵掌氣浪與水紋波環，如推土機般撞翻整排防禦！',
+        primary: '#f97316',
+        secondary: '#fed7aa',
+        robe: '#7c2d12',
+        radius: 21,
+        massMult: 1.32,
+        restitution: 0.36
+      },
+      {
+        id: 'ouyangke',
+        name: '歐陽克',
+        role: '白駝少主・靈蛇身手',
+        skillName: '靈蛇拳・白駝扇舞',
+        shortTag: '五蛇繞柱',
+        desc: '展開白玉摺扇氣旋並放出五條銀白靈蛇氣勁蜿蜒穿梭，繞過掩體直擊後方守衛！',
+        primary: '#2dd4bf',
+        secondary: '#fef08a',
+        robe: '#134e4a',
+        radius: 19,
+        massMult: 1.03,
+        restitution: 0.5
+      }
+    ];
+
+      // -----------------------------------------------------------------------
+      // C. ENEMY ARCHETYPES & ACTIVE BLOCKING / DEFENSIVE SKILLS
+      // -----------------------------------------------------------------------
+      const ENEMY_TYPES = {
+        jinSoldier: {
+          label: '金兵刀手',
+          hp: 46,
+          radius: 18,
+          color: '#dc2626',
+          helm: '#cbd5e1',
+          shieldType: null,
+          maxShield: 0,
+          skillName: '刀陣戒備',
+          skillCd: 6.5,
+          score: 260
+        },
+        ironShieldGuard: {
+          label: '玄鐵盾衛',
+          hp: 76,
+          radius: 20,
+          color: '#ea580c',
+          helm: '#e2e8f0',
+          shieldType: 'ironShield',
+          maxShield: 62,
+          skillName: '鐵布衫・玄盾護體',
+          skillCd: 5.2,
+          score: 440
+        },
+        qiBarrierMonk: {
+          label: '護法氣宗',
+          hp: 88,
+          radius: 20,
+          color: '#7c3aed',
+          helm: '#ede9fe',
+          shieldType: 'qiBarrier',
+          maxShield: 72,
+          skillName: '內力結界・氣勁偏轉',
+          skillCd: 4.8,
+          score: 540
+        },
+        poisonMistCultist: {
+          label: '西毒門徒',
+          hp: 94,
+          radius: 20,
+          color: '#4d7c0f',
+          helm: '#ecfccb',
+          shieldType: 'poisonMist',
+          maxShield: 58,
+          skillName: '毒霧干擾・瘴氣護體',
+          skillCd: 5.0,
+          score: 620
+        },
+        bellJarWarlord: {
+          label: '金鐘鐵將',
+          hp: 132,
+          radius: 24,
+          color: '#b91c1c',
+          helm: '#fde047',
+          shieldType: 'ironShield',
+          maxShield: 96,
+          skillName: '金鐘罩・重甲鎮守',
+          skillCd: 4.5,
+          score: 880
+        },
+        rooftopSentry: {
+          label: '飛簷哨衛',
+          hp: 68,
+          radius: 18,
+          color: '#0f766e',
+          helm: '#99f6e4',
+          shieldType: 'qiBarrier',
+          maxShield: 45,
+          skillName: '飛簷警戒・氣勁護身',
+          skillCd: 5.4,
+          score: 520
+        },
+        grandMasterBoss: {
+          label: '邪道護法首領',
+          hp: 190,
+          radius: 27,
+          color: '#991b1b',
+          helm: '#fbbf24',
+          shieldType: 'qiBarrier',
+          maxShield: 125,
+          skillName: '九陰護體・罡氣反震',
+          skillCd: 4.0,
+          score: 1500
+        }
+      };
+
+      // -----------------------------------------------------------------------
+      // D. FIVE GROUNDED WUXIA BUILDING ARCHETYPES & 30 PROGRESSIVE LEVELS
+      // -----------------------------------------------------------------------
+      const BUILDING_ARCHETYPES = {
+        pavilion: {
+          label: '飛簷木亭',
+          roof: 'pavilion',
+          roofFill: '#155e63',
+          roofStroke: '#f3c669',
+          pillarMat: 'wood',
+          beamMat: 'wood',
+          width: 84,
+          pillarH: 52,
+          beamH: 13
+        },
+        watchtower: {
+          label: '石砌箭樓',
+          roof: 'watchtower',
+          roofFill: '#334155',
+          roofStroke: '#cbd5e1',
+          pillarMat: 'stone',
+          beamMat: 'stone',
+          width: 90,
+          pillarH: 66,
+          beamH: 15
+        },
+        terrace: {
+          label: '青瓦高台',
+          roof: 'terrace',
+          roofFill: '#1b6b64',
+          roofStroke: '#99f6e4',
+          pillarMat: 'stone',
+          beamMat: 'jade',
+          width: 98,
+          pillarH: 42,
+          beamH: 14
+        },
+        stiltLoft: {
+          label: '吊腳竹木閣樓',
+          roof: 'stiltLoft',
+          roofFill: '#246b63',
+          roofStroke: '#fde68a',
+          pillarMat: 'wood',
+          beamMat: 'wood',
+          width: 94,
+          pillarH: 58,
+          beamH: 13
+        },
+        gatehouse: {
+          label: '牌坊城門樓',
+          roof: 'gatehouse',
+          roofFill: '#7c2d12',
+          roofStroke: '#fbbf24',
+          pillarMat: 'jade',
+          beamMat: 'stone',
+          width: 104,
+          pillarH: 70,
+          beamH: 16
+        }
+      };
+
+      function getMaterialProps(mat) {
+        if (mat === 'stone') {
+          return {
+            hp: 95,
+            density: 0.0042,
+            friction: 0.9,
+            restitution: 0.14,
+            fill: '#64748b',
+            stroke: '#cbd5e1',
+            pts: 140
+          };
+        }
+        if (mat === 'jade') {
+          return {
+            hp: 135,
+            density: 0.005,
+            friction: 0.88,
+            restitution: 0.16,
+            fill: '#115e59',
+            stroke: '#6ee7b7',
+            pts: 220
+          };
+        }
+        return {
+          hp: 58,
+          density: 0.0024,
+          friction: 0.85,
+          restitution: 0.22,
+          fill: '#92400e',
+          stroke: '#fcd34d',
+          pts: 90
+        };
+      }
+
+      function buildBuildingParts(archKey, centerRatio, levelNum, heightBoost) {
+        const arch = BUILDING_ARCHETYPES[archKey] || BUILDING_ARCHETYPES.pavilion;
+        const parts = [];
+        const pillarW = 14;
+        const halfSpan = arch.width * 0.42;
+        const ph = arch.pillarH + heightBoost;
+        const bh = arch.beamH;
+
+        const pMat = levelNum >= 14 && archKey === 'gatehouse' ? 'jade' : arch.pillarMat;
+        const bMat = levelNum >= 12 && archKey === 'watchtower' ? 'jade' : arch.beamMat;
+
+        parts.push({
+          dxPx: -halfSpan,
+          yOffset: ph * 0.5,
+          w: pillarW,
+          h: ph,
+          mat: pMat,
+          archKey,
+          role: 'pillar'
+        });
+        parts.push({
+          dxPx: halfSpan,
+          yOffset: ph * 0.5,
+          w: pillarW,
+          h: ph,
+          mat: pMat,
+          archKey,
+          role: 'pillar'
+        });
+
+        const deckW = arch.width + 14;
+        parts.push({
+          dxPx: 0,
+          yOffset: ph + bh * 0.5,
+          w: deckW,
+          h: bh,
+          mat: bMat,
+          archKey,
+          role: 'deck'
+        });
+
+        let topSurfaceYOffset = ph + bh;
+        let topDeckWidth = deckW;
+
+        if (levelNum >= 5 && (archKey === 'watchtower' || archKey === 'gatehouse' || archKey === 'stiltLoft')) {
+          const capH = 18;
+          const capW = deckW * 0.66;
+          parts.push({
+            dxPx: 0,
+            yOffset: topSurfaceYOffset + capH * 0.5,
+            w: capW,
+            h: capH,
+            mat: levelNum >= 16 ? 'jade' : 'wood',
+            archKey,
+            role: 'cap'
+          });
+          topSurfaceYOffset += capH;
+          topDeckWidth = capW;
+        }
+
+        return { parts, topSurfaceYOffset, topDeckWidth };
+      }
+
+      function createAll30Levels() {
+        const levels = [];
+        const chapters = [
+          '牛家村風雲', '桃花島奇陣', '黑風雙煞夜', '大漠彎弓獵',
+          '鐵掌峰險關', '華山論劍前奏', '終南古墓迷蹤'
+        ];
+        const archCycle = ['pavilion', 'watchtower', 'terrace', 'stiltLoft', 'gatehouse'];
+
+        const levelRosters = [
+          ['jinSoldier', 'rooftopSentry'],
+          ['rooftopSentry', 'ironShieldGuard', 'jinSoldier'],
+          ['ironShieldGuard', 'rooftopSentry', 'jinSoldier'],
+          ['qiBarrierMonk', 'rooftopSentry', 'ironShieldGuard'],
+          ['poisonMistCultist', 'qiBarrierMonk', 'rooftopSentry'],
+          ['rooftopSentry', 'qiBarrierMonk', 'poisonMistCultist', 'jinSoldier'],
+          ['qiBarrierMonk', 'poisonMistCultist', 'bellJarWarlord'],
+          ['bellJarWarlord', 'rooftopSentry', 'qiBarrierMonk', 'ironShieldGuard'],
+          ['poisonMistCultist', 'bellJarWarlord', 'rooftopSentry', 'qiBarrierMonk'],
+          ['bellJarWarlord', 'qiBarrierMonk', 'poisonMistCultist', 'rooftopSentry'],
+          ['rooftopSentry', 'bellJarWarlord', 'poisonMistCultist', 'qiBarrierMonk'],
+          ['qiBarrierMonk', 'bellJarWarlord', 'poisonMistCultist', 'rooftopSentry'],
+          ['bellJarWarlord', 'poisonMistCultist', 'qiBarrierMonk', 'rooftopSentry'],
+          ['poisonMistCultist', 'bellJarWarlord', 'rooftopSentry', 'grandMasterBoss'],
+          ['bellJarWarlord', 'qiBarrierMonk', 'poisonMistCultist', 'rooftopSentry'],
+          ['poisonMistCultist', 'bellJarWarlord', 'qiBarrierMonk', 'grandMasterBoss'],
+          ['bellJarWarlord', 'rooftopSentry', 'poisonMistCultist', 'qiBarrierMonk'],
+          ['qiBarrierMonk', 'bellJarWarlord', 'poisonMistCultist', 'grandMasterBoss'],
+          ['bellJarWarlord', 'poisonMistCultist', 'rooftopSentry', 'qiBarrierMonk'],
+          ['poisonMistCultist', 'bellJarWarlord', 'qiBarrierMonk', 'grandMasterBoss'],
+          ['bellJarWarlord', 'rooftopSentry', 'poisonMistCultist', 'bellJarWarlord'],
+          ['qiBarrierMonk', 'bellJarWarlord', 'poisonMistCultist', 'grandMasterBoss'],
+          ['poisonMistCultist', 'bellJarWarlord', 'rooftopSentry', 'grandMasterBoss'],
+          ['bellJarWarlord', 'qiBarrierMonk', 'poisonMistCultist', 'grandMasterBoss'],
+          ['rooftopSentry', 'bellJarWarlord', 'poisonMistCultist', 'grandMasterBoss'],
+          ['bellJarWarlord', 'qiBarrierMonk', 'poisonMistCultist', 'grandMasterBoss'],
+          ['poisonMistCultist', 'bellJarWarlord', 'rooftopSentry', 'grandMasterBoss'],
+          ['bellJarWarlord', 'qiBarrierMonk', 'poisonMistCultist', 'grandMasterBoss'],
+          ['rooftopSentry', 'bellJarWarlord', 'poisonMistCultist', 'grandMasterBoss'],
+          ['grandMasterBoss', 'bellJarWarlord', 'qiBarrierMonk', 'poisonMistCultist', 'rooftopSentry']
+        ];
+
+        for (let lvl = 1; lvl <= 30; lvl++) {
+          const chapName = chapters[Math.floor((lvl - 1) / 5) % chapters.length];
+          const diff = (lvl - 1) / 29;
+          const blocks = [];
+          const enemies = [];
+          const perches = [];
+
+          // Expansive battlefield width (2600px up to 3400px on higher levels)
+          const worldWidth = Math.round(2600 + diff * 800);
+
+          const baseX = 0.44 + (lvl % 3) * 0.015;
+          const spanX = Math.min(0.46, 0.34 + diff * 0.12);
+          const structCount = lvl <= 2 ? 3 : lvl <= 8 ? 4 : lvl <= 18 ? 4 + (lvl % 2) : 5;
+          const roster = levelRosters[lvl - 1] || ['jinSoldier', 'rooftopSentry'];
+
+          for (let k = 0; k < structCount; k++) {
+            const cxRatio =
+              structCount === 1
+                ? baseX + spanX * 0.45
+                : baseX + (k / (structCount - 1)) * spanX;
+            const archKey = archCycle[(lvl + k * 2) % archCycle.length];
+            const heightBoost = Math.min(20, Math.floor((lvl - 1) / 5) * 4);
+            const built = buildBuildingParts(archKey, cxRatio, lvl, heightBoost);
+
+            for (const pt of built.parts) {
+              blocks.push({
+                cxRatio,
+                dxPx: pt.dxPx,
+                yOffset: pt.yOffset,
+                w: pt.w,
+                h: pt.h,
+                mat: pt.mat,
+                archKey: pt.archKey,
+                role: pt.role
+              });
+            }
+
+            perches.push({
+              cxRatio,
+              topYOffset: built.topSurfaceYOffset,
+              width: built.topDeckWidth,
+              archKey
+            });
+          }
+
+          roster.forEach((eKey, idx) => {
+            const info = ENEMY_TYPES[eKey] || ENEMY_TYPES.jinSoldier;
+            const shouldPerch = idx < perches.length && (eKey === 'rooftopSentry' || idx % 3 !== 2);
+
+            if (shouldPerch && perches.length > 0) {
+              const prc = perches[idx % perches.length];
+              const jitterPx = (idx % 2 === 0 ? -1 : 1) * Math.min(12, prc.width * 0.14);
+              enemies.push({
+                cxRatio: prc.cxRatio,
+                dxPx: jitterPx,
+                yOffset: prc.topYOffset + info.radius,
+                type: eKey,
+                perched: true
+              });
+            } else {
+              const prc = perches[idx % perches.length];
+              const gOffset = ((idx % 3) - 1) * 0.025;
+              const gxRatio = Math.max(0.38, Math.min(0.95, (prc ? prc.cxRatio : 0.68) + gOffset));
+              enemies.push({
+                cxRatio: gxRatio,
+                dxPx: 0,
+                yOffset: info.radius,
+                type: eKey,
+                perched: false
+              });
+            }
+          });
+
+          // Fixed sequential hero lineup assigned by the stage (3 to 5 heroes, non-selectable)
+          const lineupCount = lvl <= 4 ? 3 : lvl <= 16 ? 4 : 5;
+          const fixedLineup = [];
+          for (let hIdx = 0; hIdx < lineupCount; hIdx++) {
+            const heroObj = HEROES[(lvl * 3 + hIdx * 2) % HEROES.length];
+            fixedLineup.push(heroObj.id);
+          }
+
+          const parScore = 1300 + lvl * 460;
+
+          levels.push({
+            levelNumber: lvl,
+            title: `第${lvl}關・${chapName}`,
+            subtitle:
+              lvl <= 5
+                ? '飛簷木亭與石砌箭樓上駐守敵軍，擊毀立柱或橫樑可令敵軍墜落！'
+                : lvl <= 15
+                ? '青瓦高台與吊腳竹木閣樓布防重兵，善用固定陣容絕學破盾與震塌高台！'
+                : '牌坊城門樓與護法首領鎮守，結合氣機準星與十傑專屬絕學瓦解重陣！',
+            worldWidth,
+            fixedLineup,
+            arrows: fixedLineup.length,
+            parScore,
+            blocks,
+            enemies
+          });
+        }
+
+        return levels;
+      }
+
+      const LEVELS = createAll30Levels();
+
+      // -----------------------------------------------------------------------
+      // E. HYBRID PHYSICS ENGINE (MATTER.JS + BUILT-IN FALLBACK SOLVER)
+      // -----------------------------------------------------------------------
+      const hasMatter = () => typeof window.Matter !== 'undefined' && Boolean(window.Matter.Engine);
+
+      let mEngine = null;
+      let mWorld = null;
+      let useFallbackSim = false;
+      let fallbackBodies = [];
+      let nextBodyId = 1;
+
+      function initPhysicsWorld(cw, ch, groundY) {
+        fallbackBodies = [];
+        nextBodyId = 1;
+
+        if (hasMatter()) {
+          useFallbackSim = false;
+          const { Engine, World } = window.Matter;
+          mEngine = Engine.create({
+            gravity: { x: 0, y: 1.0, scale: 0.001 },
+            positionIterations: 8,
+            velocityIterations: 6
+          });
+          mWorld = mEngine.world;
+          syncStaticBounds(cw, ch, groundY);
+        } else {
+          useFallbackSim = true;
+          mEngine = null;
+          mWorld = null;
+          syncStaticBounds(cw, ch, groundY);
+        }
+      }
+
+      let staticBounds = { groundY: 500, cw: 1000, ch: 600, groundBody: null, leftBody: null, rightBody: null };
+
+      function syncStaticBounds(cw, ch, groundY) {
+        staticBounds.cw = cw;
+        staticBounds.ch = ch;
+        staticBounds.groundY = groundY;
+
+        if (!useFallbackSim && mWorld) {
+          const { Bodies, World } = window.Matter;
+          if (staticBounds.groundBody) World.remove(mWorld, staticBounds.groundBody);
+          if (staticBounds.leftBody) World.remove(mWorld, staticBounds.leftBody);
+          if (staticBounds.rightBody) World.remove(mWorld, staticBounds.rightBody);
+
+          const thick = 150;
+          staticBounds.groundBody = Bodies.rectangle(cw * 0.5, groundY + thick * 0.5, cw * 3, thick, {
+            isStatic: true,
+            friction: 0.92,
+            restitution: 0.2,
+            label: 'ground'
+          });
+          staticBounds.leftBody = Bodies.rectangle(-thick * 0.5, ch * 0.5, thick, ch * 3, {
+            isStatic: true,
+            friction: 0.5,
+            label: 'wall'
+          });
+          staticBounds.rightBody = Bodies.rectangle(cw + thick * 0.5, ch * 0.5, thick, ch * 3, {
+            isStatic: true,
+            friction: 0.5,
+            label: 'wall'
+          });
+          World.add(mWorld, [staticBounds.groundBody, staticBounds.leftBody, staticBounds.rightBody]);
+        }
+      }
+
+      function createBody(x, y, wOrRadius, hOrNull, opts = {}) {
+        const isCircle = hOrNull === null || hOrNull === undefined;
+        if (!useFallbackSim && mWorld) {
+          const { Bodies, World } = window.Matter;
+          const body = isCircle
+            ? Bodies.circle(x, y, wOrRadius, opts)
+            : Bodies.rectangle(x, y, wOrRadius, hOrNull, opts);
+          World.add(mWorld, body);
+          return body;
+        }
+
+        const body = {
+          id: nextBodyId++,
+          isCircle,
+          radius: isCircle ? wOrRadius : 0,
+          w: isCircle ? wOrRadius * 2 : wOrRadius,
+          h: isCircle ? wOrRadius * 2 : hOrNull,
+          position: { x, y },
+          velocity: { x: 0, y: 0 },
+          angle: 0,
+          angularVelocity: 0,
+          density: opts.density || 0.003,
+          friction: opts.friction || 0.85,
+          restitution: opts.restitution || 0.2,
+          isStatic: Boolean(opts.isStatic),
+          isSensor: Boolean(opts.isSensor),
+          label: opts.label || 'body',
+          mass: isCircle
+            ? Math.max(1, Math.PI * wOrRadius * wOrRadius * (opts.density || 0.003) * 100)
+            : Math.max(1, wOrRadius * hOrNull * (opts.density || 0.003) * 100)
+        };
+        if (!body.isStatic) {
+          fallbackBodies.push(body);
+        }
+        return body;
+      }
+
+      function removeBody(body) {
+        if (!body) return;
+        if (!useFallbackSim && mWorld) {
+          window.Matter.World.remove(mWorld, body);
+        } else {
+          const idx = fallbackBodies.indexOf(body);
+          if (idx >= 0) fallbackBodies.splice(idx, 1);
+        }
+      }
+
+      function setBodyPos(body, x, y) {
+        if (!body) return;
+        if (!useFallbackSim && window.Matter) {
+          window.Matter.Body.setPosition(body, { x, y });
+        } else {
+          body.position.x = x;
+          body.position.y = y;
+        }
+      }
+
+      function setBodyVel(body, vx, vy) {
+        if (!body) return;
+        if (!useFallbackSim && window.Matter) {
+          window.Matter.Body.setVelocity(body, { x: vx, y: vy });
+        } else {
+          body.velocity.x = vx;
+          body.velocity.y = vy;
+        }
+      }
+
+      function applyBodyForce(body, fx, fy) {
+        if (!body || body.isStatic) return;
+        if (!useFallbackSim && window.Matter) {
+          window.Matter.Body.applyForce(body, body.position, { x: fx, y: fy });
+        } else {
+          body.velocity.x += (fx / Math.max(0.2, body.mass)) * 220;
+          body.velocity.y += (fy / Math.max(0.2, body.mass)) * 220;
+        }
+      }
+
+      function stepPhysics(dtMs, onCollisionPair) {
+        if (!useFallbackSim && mEngine) {
+          window.Matter.Engine.update(mEngine, dtMs);
+          return;
+        }
+
+        // Fallback physics solver with gravity, ground support, deck/block support, and collisions
+        const dt = Math.min(0.032, dtMs / 1000);
+        const grav = 640;
+        const gy = staticBounds.groundY;
+        const rightEdge = staticBounds.cw - 14;
+        const leftEdge = 14;
+
+        for (const b of fallbackBodies) {
+          if (b.isStatic) continue;
+          b.velocity.y += grav * dt;
+          b.velocity.x *= Math.pow(0.985, dt * 60);
+          b.velocity.y *= Math.pow(0.992, dt * 60);
+
+          b.position.x += b.velocity.x * dt;
+          b.position.y += b.velocity.y * dt;
+          b.angle += b.angularVelocity * dt;
+          b.angularVelocity *= 0.94;
+
+          if (b.position.x < leftEdge) {
+            b.position.x = leftEdge;
+            b.velocity.x = Math.abs(b.velocity.x) * b.restitution;
+          } else if (b.position.x > rightEdge) {
+            b.position.x = rightEdge;
+            b.velocity.x = -Math.abs(b.velocity.x) * b.restitution;
+          }
+
+          const halfH = b.isCircle ? b.radius : b.h * 0.5;
+          if (b.position.y + halfH >= gy) {
+            const impactVy = b.velocity.y;
+            b.position.y = gy - halfH;
+            if (Math.abs(impactVy) > 55) {
+              b.velocity.y = -impactVy * b.restitution;
+              b.velocity.x *= b.friction;
+              if (onCollisionPair) {
+                onCollisionPair(b, null, Math.abs(impactVy) * 0.03);
+              }
+            } else {
+              b.velocity.y = 0;
+              b.velocity.x *= 0.78;
+            }
+          }
+        }
+
+        // Pairwise body interactions (blocks & enemies)
+        for (let i = 0; i < fallbackBodies.length; i++) {
+          for (let j = i + 1; j < fallbackBodies.length; j++) {
+            const a = fallbackBodies[i];
+            const b = fallbackBodies[j];
+            if (a.isSensor || b.isSensor) continue;
+
+            const ra = a.isCircle ? a.radius : Math.max(a.w, a.h) * 0.48;
+            const rb = b.isCircle ? b.radius : Math.max(b.w, b.h) * 0.48;
+            const dx = b.position.x - a.position.x;
+            const dy = b.position.y - a.position.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = ra + rb;
+
+            if (dist > 0.0001 && dist < minDist) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const overlap = (minDist - dist) * 0.5;
+              a.position.x -= nx * overlap;
+              a.position.y -= ny * overlap;
+              b.position.x += nx * overlap;
+              b.position.y += ny * overlap;
+
+              const rvx = b.velocity.x - a.velocity.x;
+              const rvy = b.velocity.y - a.velocity.y;
+              const velAlongNormal = rvx * nx + rvy * ny;
+              if (velAlongNormal < 0) {
+                const imp = -(1 + 0.25) * velAlongNormal * 0.5;
+                a.velocity.x -= imp * nx;
+                a.velocity.y -= imp * ny;
+                b.velocity.x += imp * nx;
+                b.velocity.y += imp * ny;
+                const relSpeed = Math.abs(velAlongNormal) * 0.025;
+                if (relSpeed > 0.7 && onCollisionPair) {
+                  onCollisionPair(a, b, relSpeed);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // F. GAME STATE, DOM REFERENCES & CANVAS INITIALIZATION
+      // -----------------------------------------------------------------------
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const heroPortraitCanvas = document.getElementById('heroPortraitCanvas');
+      const heroPortraitCtx = heroPortraitCanvas.getContext('2d');
+      const loginHeroCanvas = document.getElementById('loginHeroCanvas');
+      const loginHeroCtx = loginHeroCanvas.getContext('2d');
+      const loadingBgCanvas = document.getElementById('loadingBgCanvas');
+      const loadingBgCtx = loadingBgCanvas.getContext('2d');
+
+      const state = {
+        currentLevelNum: 1,
+        selectedHeroId: HEROES[0].id,
+        previewHeroId: HEROES[0].id,
+        stageLineup: ['guojing', 'huangrong', 'hongqigong'],
+        lineupIndex: 0,
+        phase: 'login', // 'login' | 'aiming' | 'flying' | 'resolving' | 'gameover'
+        score: 0,
+        totalScore: 0,
+        arrowsLeft: 3,
+        levelScores: {},
+        levelStars: {},
+        timeSec: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+        resolveTimer: 0,
+        cw: 1280,
+        ch: 720,
+        worldW: 2600,
+        camera: {
+          x: 0,
+          targetX: 0,
+          mode: 'slingshot', // 'preview' | 'slingshot' | 'follow' | 'manual'
+          previewTimer: 0,
+          isPanning: false,
+          panStartScreenX: 0,
+          panStartCamX: 0
+        },
+        groundY: 600,
+        slingshot: { x: 220, y: 495 },
+        pull: {
+          active: false,
+          x: 220,
+          y: 495,
+          maxPull: 132
+        },
+        activeHeroBody: null,
+        activeHeroData: HEROES[0],
+        skillUsedThisShot: false,
+        skillCooldownVisual: 0,
+        twinBodies: [],
+        skillProjectiles: [],
+        poisonZones: [],
+        beamEffects: [],
+        clawSlashes: [],
+        blocks: [],
+        enemies: [],
+        particles: [],
+        shockwaves: [],
+        floatingTexts: [],
+        trailPoints: []
+      };
+
+      function getHeroById(id) {
+        return HEROES.find(h => h.id === id) || HEROES[0];
+      }
+
+      function getCurrentLevelDef() {
+        return LEVELS[Math.max(0, Math.min(LEVELS.length - 1, state.currentLevelNum - 1))];
+      }
+
+      function clampCameraX(x) {
+        const maxCam = Math.max(0, state.worldW - state.cw);
+        return Math.max(0, Math.min(maxCam, x));
+      }
+
+      // -----------------------------------------------------------------------
+      // G. VIEWPORT SIZING & MULTI-LAYER BLUE-GREEN INK-AND-WASH SCENERY
+      // -----------------------------------------------------------------------
+      function resizeAllCanvases() {
+        const vw = Math.max(320, window.innerWidth);
+        const vh = Math.max(240, window.innerHeight);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const prevGroundY = state.groundY;
+        state.cw = vw;
+        state.ch = vh;
+        canvas.width = Math.floor(vw * dpr);
+        canvas.height = Math.floor(vh * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        loadingBgCanvas.width = Math.floor(vw * dpr);
+        loadingBgCanvas.height = Math.floor(vh * dpr);
+        loadingBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        state.groundY = Math.min(vh - 46, Math.floor(vh - Math.max(54, vh * 0.115)));
+        state.slingshot = {
+          x: Math.max(175, Math.floor(vw * 0.18)),
+          y: state.groundY - Math.max(78, Math.min(112, vh * 0.18))
+        };
+
+        syncStaticBounds(state.worldW, vh, state.groundY);
+        state.camera.x = clampCameraX(state.camera.x);
+        state.camera.targetX = clampCameraX(state.camera.targetX);
+
+        if (state.blocks.length > 0 || state.enemies.length > 0) {
+          const sy = state.groundY - prevGroundY;
+          for (const blk of state.blocks) {
+            if (!blk.destroyed) {
+              setBodyPos(blk.body, blk.body.position.x, blk.body.position.y + sy);
+            }
+          }
+          for (const en of state.enemies) {
+            if (!en.defeated) {
+              setBodyPos(en.body, en.body.position.x, en.body.position.y + sy);
+            }
+          }
+          if (state.phase === 'aiming') {
+            prepareSlingshotHero();
+          }
+        }
+      }
+
+      /**
+       * Renders layered Qinglü Shanshui (青綠水墨丹青) scenery with horizontal parallax,
+       * mist bands, distant jade peaks, waterfall, pine ridges, and expansive grounded terrain.
+       */
+      function drawBlueGreenInkScenery(targetCtx, viewW, viewH, worldW, camX, groundY, t) {
+        // 1. Celadon & mineral azurite sky wash
+        const skyGrad = targetCtx.createLinearGradient(0, 0, 0, groundY);
+        skyGrad.addColorStop(0, '#0e3a42');
+        skyGrad.addColorStop(0.38, '#236468');
+        skyGrad.addColorStop(0.72, '#6ba69b');
+        skyGrad.addColorStop(1, '#c7e3d4');
+        targetCtx.fillStyle = skyGrad;
+        targetCtx.fillRect(0, 0, viewW, groundY + 4);
+
+        // Soft ink-wash sun / jade moon glow (slow parallax 0.12x)
+        const sunX = viewW * 0.78 - camX * 0.12;
+        const sunY = groundY * 0.24;
+        const sunGlow = targetCtx.createRadialGradient(sunX, sunY, 8, sunX, sunY, Math.min(viewW, viewH) * 0.24);
+        sunGlow.addColorStop(0, 'rgba(250, 240, 202, 0.85)');
+        sunGlow.addColorStop(0.35, 'rgba(182, 226, 206, 0.35)');
+        sunGlow.addColorStop(1, 'rgba(182, 226, 206, 0)');
+        targetCtx.fillStyle = sunGlow;
+        targetCtx.beginPath();
+        targetCtx.arc(sunX, sunY, Math.min(viewW, viewH) * 0.24, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // 2. Far mountain range (Parallax 0.22x across full expansive world)
+        targetCtx.save();
+        targetCtx.fillStyle = 'rgba(29, 98, 104, 0.52)';
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, groundY);
+        const farSpan = worldW * 0.85 + viewW;
+        const farSteps = 26;
+        for (let i = 0; i <= farSteps; i++) {
+          const px = (i / farSteps) * farSpan - camX * 0.22;
+          const peak =
+            groundY * 0.33 +
+            Math.sin(i * 1.15 + 0.4) * groundY * 0.11 +
+            Math.cos(i * 2.3) * groundY * 0.05;
+          targetCtx.lineTo(px, peak);
+        }
+        targetCtx.lineTo(viewW + 80, groundY);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.restore();
+
+        // 3. Drifting ink-wash mist band
+        const mistShift = Math.sin(t * 0.25) * 26 - (camX * 0.3) % 120;
+        const mistGrad = targetCtx.createLinearGradient(0, groundY * 0.44, 0, groundY * 0.72);
+        mistGrad.addColorStop(0, 'rgba(218, 240, 229, 0)');
+        mistGrad.addColorStop(0.5, 'rgba(218, 240, 229, 0.28)');
+        mistGrad.addColorStop(1, 'rgba(218, 240, 229, 0)');
+        targetCtx.fillStyle = mistGrad;
+        targetCtx.fillRect(mistShift - 120, groundY * 0.44, viewW + 240, groundY * 0.28);
+
+        // 4. Mid-ground Qinglü (blue-green) craggy peaks & distant waterfalls (Parallax 0.45x)
+        targetCtx.save();
+        const midGrad = targetCtx.createLinearGradient(0, groundY * 0.36, 0, groundY);
+        midGrad.addColorStop(0, '#165b5e');
+        midGrad.addColorStop(1, '#0d3b42');
+        targetCtx.fillStyle = midGrad;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, groundY);
+        const midSpan = worldW * 0.9 + viewW;
+        const midSteps = 22;
+        for (let i = 0; i <= midSteps; i++) {
+          const px = (i / midSteps) * midSpan - camX * 0.45;
+          const py =
+            groundY * 0.44 +
+            Math.cos(i * 1.45 + 1.1) * groundY * 0.12 -
+            (i % 2 === 0 ? groundY * 0.05 : 0);
+          targetCtx.lineTo(px, py);
+        }
+        targetCtx.lineTo(viewW + 80, groundY);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        targetCtx.strokeStyle = 'rgba(147, 214, 198, 0.22)';
+        targetCtx.lineWidth = 1.2;
+        targetCtx.stroke();
+
+        // Twin distant waterfalls across the expansive valley
+        [0.34, 0.72].forEach(ratio => {
+          const wfX = worldW * ratio - camX * 0.45;
+          if (wfX > -30 && wfX < viewW + 30) {
+            const wfTop = groundY * 0.48;
+            const wfGrad = targetCtx.createLinearGradient(wfX, wfTop, wfX, groundY);
+            wfGrad.addColorStop(0, 'rgba(224, 247, 250, 0.55)');
+            wfGrad.addColorStop(1, 'rgba(153, 246, 228, 0.05)');
+            targetCtx.fillStyle = wfGrad;
+            targetCtx.fillRect(wfX - 3.5, wfTop, 7, groundY - wfTop);
+          }
+        });
+        targetCtx.restore();
+
+        // 5. Foreground dark-jade & pine silhouette ridge (Parallax 0.72x)
+        targetCtx.save();
+        targetCtx.fillStyle = '#0b2c32';
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, groundY);
+        for (let wx = -40; wx <= worldW + 80; wx += 45) {
+          const sx = wx - camX * 0.72;
+          if (sx < -90 || sx > viewW + 90) continue;
+          const hOff = Math.sin(wx * 0.008 + 0.8) * 16 + Math.cos(wx * 0.021) * 7;
+          targetCtx.lineTo(sx, groundY - 22 - Math.abs(hOff));
+        }
+        targetCtx.lineTo(viewW + 40, groundY);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.restore();
+
+        // 6. Grounded wuxia earth & mineral turf plane (1:1 world space)
+        const earthGrad = targetCtx.createLinearGradient(0, groundY, 0, viewH);
+        earthGrad.addColorStop(0, '#1e564d');
+        earthGrad.addColorStop(0.18, '#133836');
+        earthGrad.addColorStop(1, '#07171a');
+        targetCtx.fillStyle = earthGrad;
+        targetCtx.fillRect(0, groundY, viewW, viewH - groundY);
+
+        targetCtx.strokeStyle = '#68b69f';
+        targetCtx.lineWidth = 2.5;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, groundY);
+        targetCtx.lineTo(viewW, groundY);
+        targetCtx.stroke();
+
+        // Ink stones & mileage markers along the expansive ground plane
+        targetCtx.fillStyle = 'rgba(138, 206, 186, 0.2)';
+        for (let gx = 45; gx < worldW; gx += 130) {
+          const sx = gx - camX;
+          if (sx < -30 || sx > viewW + 30) continue;
+          targetCtx.beginPath();
+          targetCtx.ellipse(sx, groundY + 14, 14, 4.5, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      }
+
+      /**
+       * Draws a sleek bottom-center battlefield radar / minimap so the player can
+       * see the full 2600px+ battlefield, camera viewport window, buildings, and enemies.
+       */
+      function drawBattlefieldMinimap(targetCtx) {
+        const mapW = Math.min(260, state.cw * 0.28);
+        const mapH = 26;
+        const mx = (state.cw - mapW) * 0.5;
+        const my = state.ch - mapH - 46;
+        if (my < 65) return;
+
+        targetCtx.save();
+        targetCtx.fillStyle = 'rgba(7, 25, 31, 0.76)';
+        targetCtx.strokeStyle = 'rgba(167, 215, 197, 0.35)';
+        targetCtx.lineWidth = 1.2;
+        targetCtx.beginPath();
+        targetCtx.roundRect(mx, my, mapW, mapH, 7);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        // Ground line inside minimap
+        const gLineY = my + mapH - 5;
+        targetCtx.strokeStyle = 'rgba(104, 182, 159, 0.55)';
+        targetCtx.beginPath();
+        targetCtx.moveTo(mx + 4, gLineY);
+        targetCtx.lineTo(mx + mapW - 4, gLineY);
+        targetCtx.stroke();
+
+        const scaleX = (mapW - 8) / Math.max(1, state.worldW);
+
+        // Slingshot dot
+        targetCtx.fillStyle = '#fde047';
+        targetCtx.beginPath();
+        targetCtx.arc(mx + 4 + state.slingshot.x * scaleX, gLineY - 4, 2.5, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Buildings
+        targetCtx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+        for (const blk of state.blocks) {
+          if (blk.destroyed) continue;
+          const bx = mx + 4 + blk.body.position.x * scaleX;
+          targetCtx.fillRect(bx - 1, gLineY - 7, 2, 6);
+        }
+
+        // Enemies
+        for (const en of state.enemies) {
+          if (en.defeated) continue;
+          const ex = mx + 4 + en.body.position.x * scaleX;
+          const ey = gLineY - Math.min(13, Math.max(3, (state.groundY - en.body.position.y) * 0.04));
+          targetCtx.fillStyle = '#fb7185';
+          targetCtx.beginPath();
+          targetCtx.arc(ex, ey, 2.4, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        // Active flying hero dot
+        if (state.activeHeroBody && state.phase === 'flying') {
+          const hx = mx + 4 + state.activeHeroBody.position.x * scaleX;
+          const hy = gLineY - Math.min(16, Math.max(3, (state.groundY - state.activeHeroBody.position.y) * 0.04));
+          targetCtx.fillStyle = '#38bdf8';
+          targetCtx.beginPath();
+          targetCtx.arc(hx, hy, 2.8, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        // Camera viewport bracket
+        const camLeft = mx + 4 + state.camera.x * scaleX;
+        const camW = Math.min(mapW - 8, state.cw * scaleX);
+        targetCtx.strokeStyle = '#fbbf24';
+        targetCtx.lineWidth = 1.4;
+        targetCtx.strokeRect(camLeft, my + 2, camW, mapH - 4);
+
+        targetCtx.restore();
+      }
+
+      function drawEnemyCharacter(targetCtx, enemy, t) {
+        if (enemy.defeated) return;
+        const { x, y } = enemy.body.position;
+        const r = enemy.radius;
+        const info = ENEMY_TYPES[enemy.typeKey] || ENEMY_TYPES.jinSoldier;
+        const bob = Math.sin(t * 4.5 + x * 0.025) * 1.8;
+
+        targetCtx.save();
+        targetCtx.translate(x, y + bob);
+
+        // Ground shadow directly on groundY
+        const distToGround = Math.max(0, state.groundY - (y + bob));
+        if (distToGround < 260) {
+          const shadowScale = Math.max(0.35, 1 - distToGround / 300);
+          targetCtx.save();
+          targetCtx.translate(0, distToGround);
+          targetCtx.fillStyle = `rgba(0, 0, 0, ${0.34 * shadowScale})`;
+          targetCtx.beginPath();
+          targetCtx.ellipse(0, 0, r * 1.05 * shadowScale, 4 * shadowScale, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.restore();
+        }
+
+        // Skill activation pulse ring
+        if (enemy.skillPulse > 0) {
+          targetCtx.strokeStyle =
+            enemy.shieldType === 'poisonMist'
+              ? '#bef264'
+              : enemy.shieldType === 'qiBarrier'
+              ? '#c084fc'
+              : '#fbbf24';
+          targetCtx.lineWidth = 2.8;
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, r + 10 + (1 - enemy.skillPulse) * 12, 0, Math.PI * 2);
+          targetCtx.stroke();
+        }
+
+        // Enemy body
+        targetCtx.fillStyle = enemy.hitFlash > 0 ? '#ffffff' : info.color;
+        targetCtx.strokeStyle = '#fef2f2';
+        targetCtx.lineWidth = 2;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        // Helmet / martial cap
+        targetCtx.fillStyle = info.helm;
+        targetCtx.beginPath();
+        targetCtx.arc(0, -r * 0.22, r * 0.72, Math.PI, Math.PI * 2);
+        targetCtx.fill();
+
+        // Fierce eyes
+        targetCtx.fillStyle = '#fef08a';
+        targetCtx.beginPath();
+        targetCtx.arc(-r * 0.3, -r * 0.04, r * 0.14, 0, Math.PI * 2);
+        targetCtx.arc(r * 0.28, -r * 0.04, r * 0.14, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Active blocking shield / barrier / poison mist facing left (toward slingshot)
+        if (enemy.shieldHp > 0) {
+          if (enemy.shieldType === 'ironShield') {
+            targetCtx.strokeStyle = '#f59e0b';
+            targetCtx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+            targetCtx.lineWidth = 3.2;
+            targetCtx.beginPath();
+            targetCtx.arc(0, 0, r + 7, Math.PI * 0.6, Math.PI * 1.4);
+            targetCtx.fill();
+            targetCtx.stroke();
+          } else if (enemy.shieldType === 'qiBarrier') {
+            const pulse = 1 + Math.sin(t * 8) * 0.05;
+            targetCtx.strokeStyle = '#c084fc';
+            targetCtx.lineWidth = 2.6;
+            targetCtx.setLineDash([5, 4]);
+            targetCtx.beginPath();
+            targetCtx.arc(0, 0, (r + 8) * pulse, Math.PI * 0.52, Math.PI * 1.48);
+            targetCtx.stroke();
+            targetCtx.setLineDash([]);
+          } else if (enemy.shieldType === 'poisonMist') {
+            const mistR = r + 9 + Math.sin(t * 6) * 2;
+            targetCtx.strokeStyle = '#a3e635';
+            targetCtx.fillStyle = 'rgba(132, 204, 22, 0.2)';
+            targetCtx.lineWidth = 2;
+            targetCtx.beginPath();
+            targetCtx.arc(0, 0, mistR, Math.PI * 0.45, Math.PI * 1.55);
+            targetCtx.fill();
+            targetCtx.stroke();
+          }
+        }
+
+        // HP bar above enemy
+        const bw = Math.max(28, r * 1.85);
+        const hpRatio = Math.max(0, enemy.hp / enemy.maxHp);
+        targetCtx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        targetCtx.fillRect(-bw * 0.5, -r - 13, bw, 4.5);
+        targetCtx.fillStyle = enemy.hp < enemy.maxHp ? '#f43f5e' : '#fb7185';
+        targetCtx.fillRect(-bw * 0.5, -r - 13, bw * hpRatio, 4.5);
+
+        // Shield bar below HP bar when shield is active
+        if (enemy.shieldHp > 0 && enemy.maxShield > 0) {
+          const sRatio = Math.max(0, enemy.shieldHp / enemy.maxShield);
+          targetCtx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          targetCtx.fillRect(-bw * 0.5, -r - 7.5, bw, 3.2);
+          targetCtx.fillStyle =
+            enemy.shieldType === 'poisonMist'
+              ? '#a3e635'
+              : enemy.shieldType === 'qiBarrier'
+              ? '#c084fc'
+              : '#fbbf24';
+          targetCtx.fillRect(-bw * 0.5, -r - 7.5, bw * sRatio, 3.2);
+        }
+
+        // Enemy label & rooftop indicator
+        targetCtx.font = 'bold 10px "Noto Serif TC", serif';
+        targetCtx.textAlign = 'center';
+        targetCtx.fillStyle = '#fef2f2';
+        const tag = enemy.perched && distToGround > 28 ? `${enemy.label}・樓` : enemy.label;
+        targetCtx.fillText(tag, 0, r + 12);
+
+        targetCtx.restore();
+      }
+
+      // -----------------------------------------------------------------------
+      // I. DIVERSE WUXIA ARCHITECTURE RENDERING (5 ARCHITECTURAL STYLES)
+      // -----------------------------------------------------------------------
+      function drawWuxiaArchitectureDecor(targetCtx, t) {
+        const seen = new Set();
+        for (const blk of state.blocks) {
+          if (blk.destroyed || !blk.archKey) continue;
+          const key = `${blk.archKey}_${blk.cxRatio.toFixed(3)}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+
+          const arch = BUILDING_ARCHETYPES[blk.archKey];
+          if (!arch) continue;
+
+          const groupBlocks = state.blocks.filter(
+            b => !b.destroyed && b.archKey === blk.archKey && Math.abs(b.cxRatio - blk.cxRatio) < 0.002
+          );
+          if (groupBlocks.length === 0) continue;
+
+          const topBlk = groupBlocks.slice().sort((a, b) => a.body.position.y - b.body.position.y)[0];
+          const cx = topBlk.body.position.x;
+          const roofY = topBlk.body.position.y - topBlk.h * 0.5;
+          const rw = arch.width * 0.65;
+
+          targetCtx.save();
+          targetCtx.translate(cx, roofY);
+          targetCtx.rotate(topBlk.body.angle * 0.45);
+
+          if (arch.roof === 'pavilion') {
+            // 飛簷木亭: Sweeping upturned eaves
+            targetCtx.fillStyle = arch.roofFill;
+            targetCtx.strokeStyle = arch.roofStroke;
+            targetCtx.lineWidth = 1.6;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-rw - 12, 2);
+            targetCtx.quadraticCurveTo(-rw * 0.45, -15, 0, -25);
+            targetCtx.quadraticCurveTo(rw * 0.45, -15, rw + 12, 2);
+            targetCtx.quadraticCurveTo(rw * 0.5, -4, 0, -9);
+            targetCtx.quadraticCurveTo(-rw * 0.5, -4, -rw - 12, 2);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.stroke();
+          } else if (arch.roof === 'watchtower') {
+            // 石砌箭樓: Stone battlement merlons
+            targetCtx.fillStyle = arch.roofFill;
+            targetCtx.strokeStyle = arch.roofStroke;
+            targetCtx.lineWidth = 1.3;
+            for (let mx = -rw * 0.75; mx <= rw * 0.75; mx += 18) {
+              targetCtx.fillRect(mx - 5, -9, 10, 9);
+              targetCtx.strokeRect(mx - 5, -9, 10, 9);
+            }
+          } else if (arch.roof === 'terrace') {
+            // 青瓦高台: Balustrade & fluttering wuxia banner
+            targetCtx.strokeStyle = arch.roofStroke;
+            targetCtx.lineWidth = 2;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-rw * 0.8, 0);
+            targetCtx.lineTo(-rw * 0.8, -11);
+            targetCtx.lineTo(rw * 0.8, -11);
+            targetCtx.lineTo(rw * 0.8, 0);
+            targetCtx.stroke();
+
+            const flutter = Math.sin(t * 5.5 + cx * 0.02) * 4;
+            targetCtx.fillStyle = '#dc2626';
+            targetCtx.beginPath();
+            targetCtx.moveTo(rw * 0.8, -11);
+            targetCtx.lineTo(rw * 0.8, -32);
+            targetCtx.lineTo(rw * 0.8 + 20, -24 + flutter);
+            targetCtx.lineTo(rw * 0.8, -17);
+            targetCtx.closePath();
+            targetCtx.fill();
+          } else if (arch.roof === 'stiltLoft') {
+            // 吊腳竹木閣樓: Angled loft canopy
+            targetCtx.fillStyle = arch.roofFill;
+            targetCtx.strokeStyle = arch.roofStroke;
+            targetCtx.lineWidth = 1.5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-rw * 0.9, 0);
+            targetCtx.lineTo(0, -18);
+            targetCtx.lineTo(rw * 0.9, 0);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.stroke();
+          } else if (arch.roof === 'gatehouse') {
+            // 牌坊城門樓: Ceremonial gate plaque & double eaves
+            targetCtx.fillStyle = arch.roofFill;
+            targetCtx.strokeStyle = arch.roofStroke;
+            targetCtx.lineWidth = 1.8;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-rw * 0.95, 0);
+            targetCtx.quadraticCurveTo(0, -22, rw * 0.95, 0);
+            targetCtx.lineTo(rw * 0.72, 5);
+            targetCtx.lineTo(-rw * 0.72, 5);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.stroke();
+
+            targetCtx.fillStyle = '#0f2930';
+            targetCtx.fillRect(-22, -15, 44, 11);
+            targetCtx.strokeRect(-22, -15, 44, 11);
+          }
+
+          targetCtx.restore();
+        }
+      }
+
+      function drawBlocks(targetCtx) {
+        for (const blk of state.blocks) {
+          if (blk.destroyed) continue;
+          const { x, y } = blk.body.position;
+          const mat = getMaterialProps(blk.mat);
+
+          targetCtx.save();
+          targetCtx.translate(x, y);
+          targetCtx.rotate(blk.body.angle);
+
+          const grad = targetCtx.createLinearGradient(-blk.w * 0.5, -blk.h * 0.5, blk.w * 0.5, blk.h * 0.5);
+          grad.addColorStop(0, mat.fill);
+          grad.addColorStop(1, '#1e293b');
+          targetCtx.fillStyle = grad;
+          targetCtx.strokeStyle = mat.stroke;
+          targetCtx.lineWidth = 1.5;
+
+          targetCtx.beginPath();
+          targetCtx.roundRect(-blk.w * 0.5, -blk.h * 0.5, blk.w, blk.h, 3);
+          targetCtx.fill();
+          targetCtx.stroke();
+
+          // Damage crack indicator when HP drops below 70%
+          if (blk.hp / blk.maxHp < 0.7) {
+            targetCtx.strokeStyle = '#090d16';
+            targetCtx.lineWidth = 1.5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-blk.w * 0.2, -blk.h * 0.45);
+            targetCtx.lineTo(0, 0);
+            targetCtx.lineTo(blk.w * 0.22, blk.h * 0.35);
+            targetCtx.stroke();
+          }
+
+          targetCtx.restore();
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // J. SLINGSHOT & PRECISION QI-SIGHT AIMING RETICLE (氣機準星)
+      // -----------------------------------------------------------------------
+      function getLaunchVelocityFromPull() {
+        const dx = state.slingshot.x - state.pull.x;
+        const dy = state.slingshot.y - state.pull.y;
+        const powerScale = 0.275;
+        return {
+          vx: dx * powerScale,
+          vy: dy * powerScale,
+          dist: Math.hypot(dx, dy)
+        };
+      }
+
+      function drawSlingshotAndQiSight(targetCtx, t) {
+        const sx = state.slingshot.x;
+        const sy = state.slingshot.y;
+        const groundY = state.groundY;
+        const hero = getHeroById(state.selectedHeroId);
+
+        // Back bow arm
+        targetCtx.save();
+        targetCtx.strokeStyle = '#5c2c16';
+        targetCtx.lineWidth = 8;
+        targetCtx.lineCap = 'round';
+        targetCtx.beginPath();
+        targetCtx.moveTo(sx + 6, groundY);
+        targetCtx.quadraticCurveTo(sx + 10, sy + 20, sx + 14, sy - 6);
+        targetCtx.stroke();
+
+        // Back bowstring when pulling
+        if (state.phase === 'aiming' && state.pull.active) {
+          targetCtx.strokeStyle = 'rgba(254, 240, 138, 0.75)';
+          targetCtx.lineWidth = 2.5;
+          targetCtx.beginPath();
+          targetCtx.moveTo(sx + 14, sy - 6);
+          targetCtx.lineTo(state.pull.x, state.pull.y);
+          targetCtx.stroke();
+        }
+        targetCtx.restore();
+
+        // Aiming trajectory & Precision Qi-Sight Reticle
+        if (state.phase === 'aiming' && state.pull.active) {
+          const { vx, vy, dist } = getLaunchVelocityFromPull();
+          const powerRatio = Math.min(1, dist / state.pull.maxPull);
+
+          if (dist > 8) {
+            const gSim = useFallbackSim ? 640 * 0.016 : 1.0 * 0.001 * 16 * 16;
+            const simVx = useFallbackSim ? vx * 60 * 0.016 : vx;
+            const simVy = useFallbackSim ? vy * 60 * 0.016 : vy;
+
+            let lastPt = { x: state.pull.x, y: state.pull.y };
+            for (let step = 1; step <= 26; step++) {
+              const px = state.pull.x + simVx * step;
+              const py = state.pull.y + simVy * step + 0.5 * gSim * step * step;
+              if (py > groundY) break;
+
+              if (step % 2 === 0) {
+                const alpha = Math.max(0.15, 1 - step / 28);
+                const dotR = Math.max(2.5, 6.2 - step * 0.12);
+                targetCtx.fillStyle =
+                  step % 4 === 0
+                    ? `rgba(253, 224, 71, ${alpha})`
+                    : `rgba(110, 231, 183, ${alpha})`;
+                targetCtx.beginPath();
+                targetCtx.arc(px, py, dotR, 0, Math.PI * 2);
+                targetCtx.fill();
+              }
+              lastPt = { x: px, y: py };
+            }
+
+            // Precision Qi-Sight Reticle (氣機準星) at projected focal point
+            const aimAngle = Math.atan2(vy, vx);
+            let lockedEnemy = null;
+            for (const en of state.enemies) {
+              if (en.defeated) continue;
+              const d = Math.hypot(en.body.position.x - lastPt.x, en.body.position.y - lastPt.y);
+              if (d < en.radius + 48) {
+                lockedEnemy = en;
+                break;
+              }
+            }
+
+            const rx = lockedEnemy ? lockedEnemy.body.position.x : lastPt.x;
+            const ry = lockedEnemy ? lockedEnemy.body.position.y : lastPt.y;
+            const reticleR = lockedEnemy ? lockedEnemy.radius + 14 : 18 + powerRatio * 6;
+
+            targetCtx.save();
+            targetCtx.translate(rx, ry);
+            targetCtx.rotate(t * 2.2);
+
+            targetCtx.strokeStyle = lockedEnemy ? '#fb7185' : '#fde047';
+            targetCtx.lineWidth = lockedEnemy ? 2.4 : 1.8;
+            targetCtx.beginPath();
+            targetCtx.arc(0, 0, reticleR, 0, Math.PI * 2);
+            targetCtx.stroke();
+
+            // 4 cardinal qi crosshair ticks
+            for (let k = 0; k < 4; k++) {
+              targetCtx.rotate(Math.PI * 0.5);
+              targetCtx.beginPath();
+              targetCtx.moveTo(reticleR - 5, 0);
+              targetCtx.lineTo(reticleR + 6, 0);
+              targetCtx.stroke();
+            }
+
+            // Center dot
+            targetCtx.fillStyle = lockedEnemy ? '#f43f5e' : hero.secondary;
+            targetCtx.beginPath();
+            targetCtx.arc(0, 0, 3.2, 0, Math.PI * 2);
+            targetCtx.fill();
+
+            targetCtx.restore();
+
+            // Lock-on label badge
+            if (lockedEnemy) {
+              targetCtx.save();
+              targetCtx.font = 'bold 11px "Noto Serif TC", serif';
+              targetCtx.textAlign = 'center';
+              targetCtx.fillStyle = '#fda4af';
+              targetCtx.fillText(`鎖定・${lockedEnemy.label}`, rx, ry - reticleR - 8);
+              targetCtx.restore();
+            }
+
+            // Direction vector line from slingshot
+            targetCtx.save();
+            targetCtx.strokeStyle = `rgba(250, 204, 21, ${0.35 + powerRatio * 0.45})`;
+            targetCtx.setLineDash([4, 4]);
+            targetCtx.lineWidth = 1.5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(sx, sy);
+            targetCtx.lineTo(sx + Math.cos(aimAngle) * 48, sy + Math.sin(aimAngle) * 48);
+            targetCtx.stroke();
+            targetCtx.restore();
+          }
+        }
+
+        // Hero perched on slingshot when aiming
+        if (state.phase === 'aiming') {
+          const hx = state.pull.active ? state.pull.x : sx;
+          const hy = state.pull.active ? state.pull.y : sy;
+          const aimAng = state.pull.active
+            ? Math.atan2(sy - state.pull.y, sx - state.pull.x)
+            : 0;
+          drawHeroCharacter(targetCtx, hero, hx, hy, hero.radius, aimAng, t, false, false);
+        }
+
+        // Front bow arm & string
+        targetCtx.save();
+        targetCtx.strokeStyle = '#7c3aed';
+        targetCtx.strokeStyle = '#7c3b1d';
+        targetCtx.lineWidth = 8.5;
+        targetCtx.lineCap = 'round';
+        targetCtx.beginPath();
+        targetCtx.moveTo(sx - 4, groundY);
+        targetCtx.quadraticCurveTo(sx - 10, sy + 22, sx - 14, sy - 4);
+        targetCtx.stroke();
+
+        const endX = state.phase === 'aiming' && state.pull.active ? state.pull.x : sx;
+        const endY = state.phase === 'aiming' && state.pull.active ? state.pull.y : sy;
+        targetCtx.strokeStyle = '#fef08a';
+        targetCtx.lineWidth = 2.4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(sx - 14, sy - 4);
+        targetCtx.lineTo(endX, endY);
+        targetCtx.stroke();
+        targetCtx.restore();
+      }
+
+      // -----------------------------------------------------------------------
+      // K. TEN HEROES MID-FLIGHT SKILLS & CUSTOM HIGH-CRAFT VFX
+      // -----------------------------------------------------------------------
+      function addFloatingText(x, y, text, color = '#fde047') {
+        state.floatingTexts.push({
+          x,
+          y,
+          text,
+          color,
+          life: 1.05,
+          maxLife: 1.05
+        });
+      }
+
+      function spawnBurst(x, y, color, count = 14, speedScale = 1) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const spd = (45 + Math.random() * 140) * speedScale;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 30,
+            r: 2.5 + Math.random() * 4,
+            color,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8
+          });
+        }
+      }
+
+      function triggerShake(mag = 8, dur = 0.25) {
+        state.shakeMag = Math.max(state.shakeMag, mag);
+        state.shakeTime = Math.max(state.shakeTime, dur);
+      }
+
+      function damageEnemy(enemy, rawDmg, opts = {}) {
+        if (!enemy || enemy.defeated) return;
+        let dmg = rawDmg;
+        if (opts.pierceShield && enemy.shieldHp > 0) {
+          const shieldBreak = Math.min(enemy.shieldHp, dmg * 0.75);
+          enemy.shieldHp -= shieldBreak;
+          dmg *= 1.15;
+        } else if (enemy.shieldHp > 0) {
+          const absorbed = Math.min(enemy.shieldHp, dmg * 0.7);
+          enemy.shieldHp -= absorbed;
+          dmg -= absorbed * 0.45;
+          if (absorbed > 4) {
+            SoundFX.shieldBlock();
+          }
+        }
+
+        enemy.hp -= dmg;
+        enemy.hitFlash = 0.14;
+
+        if (enemy.hp <= 0) {
+          enemy.hp = 0;
+          enemy.defeated = true;
+          state.score += enemy.pts;
+          SoundFX.enemyDefeat();
+          spawnBurst(enemy.body.position.x, enemy.body.position.y, '#fb7185', 18, 1.2);
+          addFloatingText(enemy.body.position.x, enemy.body.position.y - 18, `+${enemy.pts}`, '#fde047');
+          removeBody(enemy.body);
+          updateHudCounters();
+        }
+      }
+
+      function damageBlock(blk, rawDmg) {
+        if (!blk || blk.destroyed) return;
+        blk.hp -= rawDmg;
+        if (blk.hp <= 0) {
+          blk.hp = 0;
+          blk.destroyed = true;
+          state.score += blk.pts;
+          const mat = getMaterialProps(blk.mat);
+          if (blk.mat === 'stone' || blk.mat === 'jade') SoundFX.hitStone();
+          else SoundFX.hitWood();
+          spawnBurst(blk.body.position.x, blk.body.position.y, mat.stroke, 12, 0.95);
+          removeBody(blk.body);
+          updateHudCounters();
+        }
+      }
+
+      function applyAreaImpact(cx, cy, radius, baseDamage, forceScale, opts = {}) {
+        state.shockwaves.push({
+          x: cx,
+          y: cy,
+          r: 12,
+          maxR: radius,
+          color: opts.color || '#fbbf24',
+          alpha: 0.9
+        });
+
+        for (const blk of state.blocks) {
+          if (blk.destroyed) continue;
+          const dx = blk.body.position.x - cx;
+          const dy = blk.body.position.y - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= radius + Math.max(blk.w, blk.h) * 0.5) {
+            const falloff = Math.max(0.25, 1 - dist / (radius + 45));
+            const nx = dist > 1 ? dx / dist : 0.6;
+            const ny = dist > 1 ? dy / dist : -0.5;
+            applyBodyForce(blk.body, nx * forceScale * falloff, ny * forceScale * falloff - forceScale * 0.25);
+            damageBlock(blk, baseDamage * falloff);
+          }
+        }
+
+        for (const en of state.enemies) {
+          if (en.defeated) continue;
+          const dx = en.body.position.x - cx;
+          const dy = en.body.position.y - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= radius + en.radius + 12) {
+            const falloff = Math.max(0.35, 1 - dist / (radius + 40));
+            const nx = dist > 1 ? dx / dist : 0.7;
+            const ny = dist > 1 ? dy / dist : -0.5;
+            applyBodyForce(en.body, nx * forceScale * 0.7 * falloff, ny * forceScale * 0.7 * falloff);
+            damageEnemy(en, baseDamage * 1.15 * falloff, opts);
+          }
+        }
+      }
+
+      /**
+       * Activates the active hero's truly distinct mid-flight skill with custom VFX & physics.
+       */
+      function activateActiveHeroSkill() {
+        if (state.phase !== 'flying' || !state.activeHeroBody || state.skillUsedThisShot) return;
+
+        const hero = state.activeHeroData;
+        const body = state.activeHeroBody;
+        const { x, y } = body.position;
+        const vx = body.velocity.x;
+        const vy = body.velocity.y;
+        const speed = Math.max(8, Math.hypot(vx, vy));
+        const ang = Math.atan2(vy, vx);
+
+        state.skillUsedThisShot = true;
+        SoundFX.skillCast(hero.id);
+        addFloatingText(x, y - 32, hero.skillName, hero.secondary);
+
+        switch (hero.id) {
+          case 'guojing': {
+            // 1. 郭靖: 降龍十八掌・亢龍有悔 — Coiled golden dragon shockwave + armor-shattering palm blast
+            triggerShake(15, 0.38);
+            state.shockwaves.push(
+              { x, y, r: 16, maxR: 230, color: '#f59e0b', alpha: 0.98 },
+              { x, y, r: 8, maxR: 165, color: '#34d399', alpha: 0.9 }
+            );
+            // Spawn dragon-head forward energy projectile
+            state.skillProjectiles.push({
+              kind: 'dragon',
+              x: x + 18,
+              y,
+              vx: Math.max(15, Math.cos(ang) * speed * 1.45),
+              vy: Math.sin(ang) * speed * 0.65,
+              r: 28,
+              color: '#fbbf24',
+              secondary: '#10b981',
+              life: 1.4,
+              dmg: 78,
+              pierce: true
+            });
+            spawnBurst(x, y, '#fbbf24', 32, 1.5);
+            applyAreaImpact(x + 40, y, 220, 74, 0.04, { pierceShield: true, color: '#fbbf24' });
+            setBodyVel(body, Math.cos(ang) * speed * 1.2, Math.sin(ang) * speed * 0.8);
+            break;
+          }
+
+          case 'huangrong': {
+            // 2. 黃蓉: 落英神劍掌・碧海潮生 — Homing peach-blossom petals + cyan acoustic rings
+            triggerShake(9, 0.25);
+            state.shockwaves.push({ x, y, r: 14, maxR: 175, color: '#f472b6', alpha: 0.9 });
+            const liveEnemies = state.enemies.filter(e => !e.defeated);
+            const petalCount = 12;
+            for (let i = 0; i < petalCount; i++) {
+              const target = liveEnemies.length > 0 ? liveEnemies[i % liveEnemies.length] : null;
+              const spread = ((i - (petalCount - 1) * 0.5) / petalCount) * 1.25;
+              const pAng = ang + spread;
+              state.skillProjectiles.push({
+                kind: 'petal',
+                x,
+                y,
+                vx: Math.cos(pAng) * (12 + (i % 3) * 2.5),
+                vy: Math.sin(pAng) * (12 + (i % 3) * 2.5),
+                r: 9,
+                color: i % 2 === 0 ? '#f472b6' : '#34d399',
+                secondary: '#fbcfe8',
+                targetEnemy: target,
+                life: 1.85,
+                dmg: 26,
+                pierce: true
+              });
+            }
+            spawnBurst(x, y, '#f472b6', 24, 1.25);
+            break;
+          }
+
+          case 'hongqigong': {
+            // 3. 洪七公: 打狗棒法・天下無狗 — 7 spinning emerald bamboo staves fan out across the fortress
+            triggerShake(13, 0.32);
+            spawnBurst(x, y, '#10b981', 26, 1.35);
+            for (let i = -3; i <= 3; i++) {
+              const sAng = ang + i * 0.14;
+              state.skillProjectiles.push({
+                kind: 'bambooStaff',
+                x,
+                y,
+                vx: Math.cos(sAng) * (16 + Math.abs(i) * 0.6),
+                vy: Math.sin(sAng) * (16 + Math.abs(i) * 0.6),
+                r: 14,
+                spin: i * 14,
+                color: '#10b981',
+                secondary: '#fde68a',
+                life: 1.55,
+                dmg: 38,
+                pierce: false
+              });
+            }
+            applyAreaImpact(x, y, 165, 52, 0.032, { color: '#10b981' });
+            break;
+          }
+
+          case 'huangyaoshi': {
+            // 4. 黃藥師: 彈指神通・碧海潮生曲 — 3 ultra-fast piercing jade finger-qi needles + sonic rings
+            triggerShake(10, 0.26);
+            state.shockwaves.push(
+              { x, y, r: 10, maxR: 185, color: '#14b8a6', alpha: 0.92 },
+              { x, y, r: 4, maxR: 120, color: '#99f6e4', alpha: 0.85 }
+            );
+            [-0.11, 0, 0.11].forEach((offset, idx) => {
+              const nAng = ang + offset;
+              state.skillProjectiles.push({
+                kind: 'jadeNeedle',
+                x,
+                y,
+                vx: Math.cos(nAng) * 26,
+                vy: Math.sin(nAng) * 26,
+                r: 11,
+                color: '#2dd4bf',
+                secondary: '#ccfbf1',
+                life: 1.45,
+                dmg: idx === 1 ? 66 : 48,
+                pierce: true
+              });
+            });
+            spawnBurst(x, y, '#2dd4bf', 22, 1.25);
+            break;
+          }
+
+          case 'ouyangfeng': {
+            // 5. 歐陽鋒: 蛤蟆功・逆轉經脈 — Meteor downward slam + lingering toxic poison mist field
+            triggerShake(16, 0.4);
+            setBodyVel(body, vx * 0.45, Math.max(18, Math.abs(vy) + 12));
+            const impactY = Math.min(state.groundY - 14, y + 60);
+            state.shockwaves.push({ x, y: impactY, r: 18, maxR: 225, color: '#84cc16', alpha: 0.95 });
+            state.poisonZones.push({
+              x,
+              y: state.groundY - 38,
+              radius: 165,
+              life: 3.6,
+              maxLife: 3.6,
+              tickTimer: 0
+            });
+            spawnBurst(x, y, '#a3e635', 28, 1.4);
+            applyAreaImpact(x, impactY, 210, 66, 0.036, { pierceShield: true, color: '#84cc16' });
+            break;
+          }
+
+          case 'zhoubotong': {
+            // 6. 周伯通: 左右互搏・空明拳 — Twin yin-yang golden & silver clones with taiji ink swirls
+            triggerShake(9, 0.24);
+            spawnBurst(x, y, '#60a5fa', 22, 1.2);
+            state.shockwaves.push({ x, y, r: 12, maxR: 145, color: '#93c5fd', alpha: 0.9 });
+            const twin = createBody(x, y - 18, hero.radius * 0.88, null, {
+              density: 0.0028,
+              friction: 0.72,
+              restitution: 0.58,
+              label: 'heroTwin'
+            });
+            const physSpeed = useFallbackSim ? speed * 1.24 : speed * 1.24;
+            setBodyVel(twin, Math.cos(ang - 0.18) * physSpeed, Math.sin(ang - 0.18) * physSpeed - (useFallbackSim ? 140 : 2.5));
+            state.twinBodies.push(twin);
+            setBodyVel(body, Math.cos(ang + 0.16) * physSpeed, Math.sin(ang + 0.16) * physSpeed + (useFallbackSim ? 90 : 1.5));
+            applyAreaImpact(x, y, 130, 48, 0.022, { color: '#60a5fa' });
+            break;
+          }
+
+          case 'yideng': {
+            // 7. 一燈大師: 一陽指・先天功 — Full-horizon golden-sun lotus laser beam purifying poison & shields
+            triggerShake(13, 0.32);
+            state.poisonZones = []; // Purifies enemy poison mist
+            state.beamEffects.push({
+              x1: x,
+              y1: y,
+              x2: state.worldW,
+              y2: y + Math.tan(Math.max(-0.28, Math.min(0.28, ang))) * (state.worldW - x),
+              life: 0.65,
+              maxLife: 0.65,
+              color: '#facc15'
+            });
+            spawnBurst(x, y, '#fef08a', 26, 1.3);
+            const beamEndY = y + Math.tan(Math.max(-0.28, Math.min(0.28, ang))) * (state.worldW - x);
+            for (const en of state.enemies) {
+              if (en.defeated) continue;
+              const tRatio = Math.max(0, Math.min(1, (en.body.position.x - x) / Math.max(1, state.worldW - x)));
+              const lineY = y + (beamEndY - y) * tRatio;
+              if (en.body.position.x >= x - 20 && Math.abs(en.body.position.y - lineY) <= en.radius + 46) {
+                damageEnemy(en, 82, { pierceShield: true });
+                spawnBurst(en.body.position.x, en.body.position.y, '#fde047', 14, 1.1);
+              }
+            }
+            for (const blk of state.blocks) {
+              if (blk.destroyed) continue;
+              const tRatio = Math.max(0, Math.min(1, (blk.body.position.x - x) / Math.max(1, state.worldW - x)));
+              const lineY = y + (beamEndY - y) * tRatio;
+              if (blk.body.position.x >= x - 20 && Math.abs(blk.body.position.y - lineY) <= blk.h * 0.5 + 34) {
+                damageBlock(blk, 64);
+              }
+            }
+            break;
+          }
+
+          case 'meichaofeng': {
+            // 8. 梅超風: 九陰白骨爪・摧心掌 — Dark crimson-violet phantom dash + 5 claw slash arcs
+            triggerShake(12, 0.28);
+            const dashDist = 230;
+            const targetX = Math.min(state.worldW - 60, x + Math.cos(ang) * dashDist);
+            const targetY = Math.min(state.groundY - hero.radius, Math.max(70, y + Math.sin(ang) * dashDist));
+            state.clawSlashes.push({
+              x1: x,
+              y1: y,
+              x2: targetX,
+              y2: targetY,
+              life: 0.72,
+              maxLife: 0.72
+            });
+            setBodyPos(body, targetX, targetY);
+            setBodyVel(body, Math.cos(ang) * speed * 1.45, Math.sin(ang) * speed * 1.2);
+            spawnBurst(x, y, '#c084fc', 18, 1.2);
+            spawnBurst(targetX, targetY, '#f43f5e', 24, 1.35);
+            applyAreaImpact(targetX, targetY, 155, 76, 0.028, { pierceShield: true, color: '#c084fc' });
+            break;
+          }
+
+          case 'qiuqianren': {
+            // 9. 裘千仞: 鐵掌水上漂・排山倒海 — High-speed horizontal flaming-iron palm bulldozer
+            triggerShake(14, 0.34);
+            setBodyVel(body, useFallbackSim ? 1280 : 24, useFallbackSim ? 25 : 0.4);
+            state.shockwaves.push({ x, y, r: 16, maxR: 190, color: '#f97316', alpha: 0.95 });
+            state.skillProjectiles.push({
+              kind: 'ironPalm',
+              x: x + 22,
+              y,
+              vx: 22,
+              vy: 0,
+              r: 32,
+              color: '#f97316',
+              secondary: '#fde047',
+              life: 1.25,
+              dmg: 72,
+              pierce: true
+            });
+            spawnBurst(x, y, '#fb923c', 28, 1.4);
+            applyAreaImpact(x + 48, y, 185, 65, 0.044, { color: '#f97316' });
+            break;
+          }
+
+          case 'ouyangke': {
+            // 10. 歐陽克: 靈蛇拳・白駝扇舞 — White-jade fan vortex + 5 sinuous spirit snakes weaving to foes
+            triggerShake(9, 0.25);
+            state.shockwaves.push({ x, y, r: 14, maxR: 160, color: '#2dd4bf', alpha: 0.9 });
+            const liveEnemies = state.enemies.filter(e => !e.defeated);
+            for (let s = 0; s < 5; s++) {
+              const target = liveEnemies.length > 0 ? liveEnemies[s % liveEnemies.length] : null;
+              const sAng = ang + (s - 2) * 0.18;
+              state.skillProjectiles.push({
+                kind: 'spiritSnake',
+                x,
+                y,
+                vx: Math.cos(sAng) * 14,
+                vy: Math.sin(sAng) * 14,
+                phase: s * 1.3,
+                r: 10,
+                color: '#2dd4bf',
+                secondary: '#fef9c3',
+                targetEnemy: target,
+                life: 1.9,
+                dmg: 44,
+                pierce: true
+              });
+            }
+            spawnBurst(x, y, '#5eead4', 24, 1.2);
+            break;
+          }
+        }
+
+        updateHudCounters();
+      }
+
+      function drawEffectsAndHeroes(targetCtx, t) {
+        // Motion trail
+        if (state.trailPoints.length > 1) {
+          for (let i = 1; i < state.trailPoints.length; i++) {
+            const p0 = state.trailPoints[i - 1];
+            const p1 = state.trailPoints[i];
+            const ratio = i / state.trailPoints.length;
+            targetCtx.strokeStyle = p1.color || '#fde047';
+            targetCtx.globalAlpha = ratio * 0.55;
+            targetCtx.lineWidth = Math.max(1.5, ratio * 7);
+            targetCtx.lineCap = 'round';
+            targetCtx.beginPath();
+            targetCtx.moveTo(p0.x, p0.y);
+            targetCtx.lineTo(p1.x, p1.y);
+            targetCtx.stroke();
+          }
+          targetCtx.globalAlpha = 1;
+        }
+
+        // Flying main hero
+        if (state.activeHeroBody && (state.phase === 'flying' || state.phase === 'resolving')) {
+          const { x, y } = state.activeHeroBody.position;
+          const ang = Math.atan2(state.activeHeroBody.velocity.y, state.activeHeroBody.velocity.x);
+          drawHeroCharacter(
+            targetCtx,
+            state.activeHeroData,
+            x,
+            y,
+            state.activeHeroData.radius,
+            ang,
+            t,
+            true,
+            state.skillUsedThisShot
+          );
+        }
+
+        // Twin split hero (Zhou Botong)
+        for (const tb of state.twinBodies) {
+          drawHeroCharacter(
+            targetCtx,
+            state.activeHeroData,
+            tb.position.x,
+            tb.position.y,
+            state.activeHeroData.radius * 0.82,
+            Math.atan2(tb.velocity.y, tb.velocity.x),
+            t,
+            true,
+            true
+          );
+        }
+
+        // Shockwave rings
+        for (const sw of state.shockwaves) {
+          targetCtx.save();
+          targetCtx.strokeStyle = sw.color;
+          targetCtx.globalAlpha = Math.max(0, sw.alpha);
+          targetCtx.lineWidth = 3.5;
+          targetCtx.beginPath();
+          targetCtx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          targetCtx.stroke();
+          targetCtx.restore();
+        }
+
+        // Ink & Qi particles
+        for (const pt of state.particles) {
+          targetCtx.save();
+          targetCtx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          targetCtx.fillStyle = pt.color;
+          targetCtx.beginPath();
+          targetCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.restore();
+        }
+
+        // Floating skill & score texts
+        for (const ft of state.floatingTexts) {
+          targetCtx.save();
+          targetCtx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          targetCtx.font = 'bold 14px "Noto Serif TC", serif';
+          targetCtx.textAlign = 'center';
+          targetCtx.strokeStyle = 'rgba(7, 23, 28, 0.9)';
+          targetCtx.lineWidth = 3.5;
+          targetCtx.strokeText(ft.text, ft.x, ft.y);
+          targetCtx.fillStyle = ft.color;
+          targetCtx.fillText(ft.text, ft.x, ft.y);
+          targetCtx.restore();
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // L. LEVEL LOADING, COLLISIONS, TURN FLOW & WIN/LOSE EVALUATION
+      // -----------------------------------------------------------------------
+      function clearWorldEntities() {
+        if (state.activeHeroBody) {
+          removeBody(state.activeHeroBody);
+          state.activeHeroBody = null;
+        }
+        for (const tb of state.twinBodies) removeBody(tb);
+        state.twinBodies = [];
+
+        for (const blk of state.blocks) {
+          if (!blk.destroyed) removeBody(blk.body);
+        }
+        state.blocks = [];
+
+        for (const en of state.enemies) {
+          if (!en.defeated) removeBody(en.body);
+        }
+        state.enemies = [];
+
+        state.particles = [];
+        state.shockwaves = [];
+        state.floatingTexts = [];
+        state.trailPoints = [];
+      }
+
+      function prepareSlingshotHero() {
+        state.phase = 'aiming';
+        state.pull.active = false;
+        state.pull.x = state.slingshot.x;
+        state.pull.y = state.slingshot.y;
+        state.skillUsedThisShot = false;
+        state.activeHeroData = getHeroById(state.selectedHeroId);
+        updateHudCounters();
+      }
+
+      function loadLevel(levelNum) {
+        const clamped = Math.max(1, Math.min(LEVELS.length, levelNum));
+        state.currentLevelNum = clamped;
+        const lvl = getCurrentLevelDef();
+
+        initPhysicsWorld(state.cw, state.ch, state.groundY);
+        clearWorldEntities();
+
+        state.score = 0;
+        state.arrowsLeft = lvl.arrows;
+        state.resolveTimer = 0;
+        document.getElementById('resultModal').classList.add('hidden');
+        document.getElementById('resultModal').classList.remove('flex');
+
+        // Spawn grounded wuxia building parts
+        for (const bDef of lvl.blocks) {
+          const mat = getMaterialProps(bDef.mat);
+          const bx = bDef.cxRatio * state.cw + (bDef.dxPx || 0);
+          const by = state.groundY - bDef.yOffset;
+          const body = createBody(bx, by, bDef.w, bDef.h, {
+            density: mat.density,
+            friction: mat.friction,
+            restitution: mat.restitution,
+            chamfer: { radius: 2 },
+            label: 'block'
+          });
+          state.blocks.push({
+            body,
+            mat: bDef.mat,
+            archKey: bDef.archKey || null,
+            cxRatio: bDef.cxRatio,
+            hp: mat.hp,
+            maxHp: mat.hp,
+            w: bDef.w,
+            h: bDef.h,
+            pts: mat.pts,
+            destroyed: false
+          });
+        }
+
+        // Spawn grounded & rooftop-perched enemies
+        const roster =
+          lvl.enemies && lvl.enemies.length > 0
+            ? lvl.enemies
+            : [
+                { cxRatio: 0.68, dxPx: 0, yOffset: ENEMY_TYPES.jinSoldier.radius, type: 'jinSoldier', perched: false },
+                { cxRatio: 0.78, dxPx: 0, yOffset: ENEMY_TYPES.rooftopSentry.radius, type: 'rooftopSentry', perched: true }
+              ];
+
+        roster.forEach((eDef, idx) => {
+          const info = ENEMY_TYPES[eDef.type] || ENEMY_TYPES.jinSoldier;
+          const ex = Math.max(state.cw * 0.44, Math.min(state.cw * 0.93, eDef.cxRatio * state.cw + (eDef.dxPx || 0)));
+          const ey = state.groundY - Math.max(info.radius + 2, eDef.yOffset);
+          const body = createBody(ex, ey, info.radius, null, {
+            density: 0.0026,
+            friction: 0.85,
+            restitution: 0.2,
+            label: 'enemy'
+          });
+          state.enemies.push({
+            body,
+            typeKey: eDef.type,
+            label: info.label,
+            hp: info.hp,
+            maxHp: info.hp,
+            shieldType: info.shieldType,
+            shieldHp: info.maxShield,
+            maxShield: info.maxShield,
+            skillName: info.skillName,
+            skillCd: info.skillCd,
+            skillTimer: 1.5 + idx * 0.75,
+            skillPulse: 0,
+            radius: info.radius,
+            pts: info.score,
+            perched: Boolean(eDef.perched),
+            defeated: false,
+            hitFlash: 0
+          });
+        });
+
+        prepareSlingshotHero();
+        refreshAllUI();
+      }
+
+      function launchHeroFromSlingshot() {
+        if (state.phase !== 'aiming' || state.arrowsLeft <= 0) return;
+
+        const { vx, vy, dist } = getLaunchVelocityFromPull();
+        if (dist < 10) {
+          state.pull.active = false;
+          state.pull.x = state.slingshot.x;
+          state.pull.y = state.slingshot.y;
+          return;
+        }
+
+        const hero = getHeroById(state.selectedHeroId);
+        state.activeHeroData = hero;
+        state.arrowsLeft -= 1;
+        state.phase = 'flying';
+        state.pull.active = false;
+        state.skillUsedThisShot = false;
+        state.trailPoints = [];
+        state.resolveTimer = 0;
+
+        const body = createBody(state.pull.x, state.pull.y, hero.radius, null, {
+          density: 0.003 * hero.massMult,
+          friction: 0.75,
+          restitution: hero.restitution,
+          label: 'hero'
+        });
+
+        const physVx = useFallbackSim ? vx * 56 : vx;
+        const physVy = useFallbackSim ? vy * 56 : vy;
+        setBodyVel(body, physVx, physVy);
+
+        state.activeHeroBody = body;
+        SoundFX.bowShoot();
+        updateHudCounters();
+      }
+
+      function handleCollisionDamage(bodyA, bodyB, impulseMag) {
+        if (impulseMag < 1.1) return;
+        const dmg = Math.min(85, impulseMag * 6.5);
+
+        for (const blk of state.blocks) {
+          if (!blk.destroyed && (blk.body === bodyA || blk.body === bodyB)) {
+            damageBlock(blk, dmg * 0.85);
+          }
+        }
+
+        for (const en of state.enemies) {
+          if (!en.defeated && (en.body === bodyA || en.body === bodyB)) {
+            damageEnemy(en, dmg * 1.1);
+          }
+        }
+      }
+
+      function checkStageOutcome() {
+        const aliveEnemies = state.enemies.filter(e => !e.defeated).length;
+        const lvl = getCurrentLevelDef();
+
+        if (aliveEnemies === 0) {
+          state.phase = 'gameover';
+          const bonus = state.arrowsLeft * 350;
+          state.score += bonus;
+          state.totalScore += state.score;
+
+          const stars =
+            state.score >= lvl.parScore * 1.25
+              ? 3
+              : state.score >= lvl.parScore * 0.85
+              ? 2
+              : 1;
+
+          state.levelScores[lvl.levelNumber] = Math.max(state.levelScores[lvl.levelNumber] || 0, state.score);
+          state.levelStars[lvl.levelNumber] = Math.max(state.levelStars[lvl.levelNumber] || 0, stars);
+
+          SoundFX.victory();
+          showResultModal(true, state.score, bonus, stars);
+          renderLevelGrid();
+          return;
+        }
+
+        if (state.arrowsLeft <= 0) {
+          state.phase = 'gameover';
+          SoundFX.defeat();
+          showResultModal(false, state.score, 0, 0);
+        }
+      }
+
+      function showResultModal(isWin, score, bonus, stars) {
+        const modal = document.getElementById('resultModal');
+        document.getElementById('resultBadge').textContent = isWin ? '破陣捷報' : '功虧一簣';
+        document.getElementById('resultTitle').textContent = isWin
+          ? `${getCurrentLevelDef().title}・制勝！`
+          : `${getCurrentLevelDef().title}・箭盡未破`;
+        document.getElementById('resultSubtitle').textContent = isWin
+          ? '守關敵軍已全數擊退，青綠山河再添俠名。'
+          : '尚有守關敵軍駐守，可切換俠客或重整陣勢再戰！';
+        document.getElementById('resultStars').textContent = isWin
+          ? '★'.repeat(stars) + '☆'.repeat(3 - stars)
+          : '☆☆☆';
+        document.getElementById('resultScore').textContent = String(score);
+        document.getElementById('resultBonus').textContent = `+${bonus}`;
+
+        const nextBtn = document.getElementById('btnResultNext');
+        nextBtn.textContent = state.currentLevelNum >= LEVELS.length ? '重回第一關' : '下一關 →';
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      // -----------------------------------------------------------------------
+      // M. MAIN SIMULATION & RENDER LOOP
+      // -----------------------------------------------------------------------
+      let lastFrameTime = performance.now();
+
+      function updateSimulation(dt) {
+        state.timeSec += dt;
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeMag = 0;
+        }
+
+        // Step physics engine
+        stepPhysics(dt * 1000, handleCollisionDamage);
+
+        // Matter.js collision events when available
+        if (!useFallbackSim && mEngine && !mEngine._condorCollisionBound) {
+          mEngine._condorCollisionBound = true;
+          window.Matter.Events.on(mEngine, 'collisionStart', evt => {
+            for (const pair of evt.pairs) {
+              const relVx = pair.bodyA.velocity.x - pair.bodyB.velocity.x;
+              const relVy = pair.bodyA.velocity.y - pair.bodyB.velocity.y;
+              const imp = Math.hypot(relVx, relVy) * 0.42;
+              handleCollisionDamage(pair.bodyA, pair.bodyB, imp);
+            }
+          });
+        }
+
+        // Update active hero trail & turn resolution timer
+        if (state.phase === 'flying' && state.activeHeroBody) {
+          const { x, y } = state.activeHeroBody.position;
+          state.trailPoints.push({ x, y, color: state.activeHeroData.secondary });
+          if (state.trailPoints.length > 26) state.trailPoints.shift();
+
+          const spd = Math.hypot(state.activeHeroBody.velocity.x, state.activeHeroBody.velocity.y);
+          const outOfBounds = x < -40 || x > state.cw + 80 || y > state.ch + 60;
+
+          if (outOfBounds || spd < 0.75) {
+            state.resolveTimer += dt;
+          } else {
+            state.resolveTimer = Math.max(0, state.resolveTimer - dt * 0.35);
+          }
+
+          if (state.resolveTimer >= 1.35) {
+            state.phase = 'resolving';
+            state.resolveTimer = 0.75;
+          }
+        } else if (state.phase === 'resolving') {
+          state.resolveTimer -= dt;
+          if (state.resolveTimer <= 0) {
+            if (state.activeHeroBody) {
+              removeBody(state.activeHeroBody);
+              state.activeHeroBody = null;
+            }
+            for (const tb of state.twinBodies) removeBody(tb);
+            state.twinBodies = [];
+            state.trailPoints = [];
+
+            const alive = state.enemies.filter(e => !e.defeated).length;
+            if (alive === 0 || state.arrowsLeft <= 0) {
+              checkStageOutcome();
+            } else {
+              prepareSlingshotHero();
+            }
+          }
+        }
+
+        // Update enemy active defensive skills & rooftop collapse fall damage
+        for (const en of state.enemies) {
+          if (en.defeated) continue;
+          if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt);
+          if (en.skillPulse > 0) en.skillPulse = Math.max(0, en.skillPulse - dt);
+
+          en.skillTimer -= dt;
+          if (en.skillTimer <= 0) {
+            en.skillTimer = en.skillCd;
+            en.skillPulse = 0.85;
+
+            if (en.maxShield > 0 && en.shieldHp < en.maxShield * 0.8) {
+              en.shieldHp = Math.min(en.maxShield, en.shieldHp + en.maxShield * 0.35);
+              addFloatingText(en.body.position.x, en.body.position.y - en.radius - 18, en.skillName.split('・')[0], '#fde047');
+            } else if (en.shieldType === 'poisonMist') {
+              spawnBurst(en.body.position.x - 12, en.body.position.y, '#a3e635', 8, 0.7);
+              addFloatingText(en.body.position.x, en.body.position.y - en.radius - 18, '毒霧干擾', '#bef264');
+            } else if (en.shieldType === 'qiBarrier') {
+              state.shockwaves.push({
+                x: en.body.position.x,
+                y: en.body.position.y,
+                r: en.radius,
+                maxR: en.radius + 26,
+                color: '#c084fc',
+                alpha: 0.75
+              });
+            }
+          }
+
+          // Fall impact damage when perched enemy drops rapidly
+          const vy = Math.abs(en.body.velocity.y);
+          if (vy > 11 && en.body.position.y > state.groundY - en.radius - 6) {
+            damageEnemy(en, vy * 2.2);
+          }
+        }
+
+        // Update particles, shockwaves, floating texts
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life -= dt;
+          p.vy += 260 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+          const sw = state.shockwaves[i];
+          sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 8);
+          sw.alpha -= dt * 1.9;
+          if (sw.alpha <= 0) state.shockwaves.splice(i, 1);
+        }
+
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.life -= dt;
+          ft.y -= 26 * dt;
+          if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+        }
+      }
+
+      function renderFrame() {
+        ctx.save();
+        if (state.shakeTime > 0 && state.shakeMag > 0) {
+          const sx = (Math.random() * 2 - 1) * state.shakeMag;
+          const sy = (Math.random() * 2 - 1) * state.shakeMag;
+          ctx.translate(sx, sy);
+        }
+
+        drawBlueGreenInkScenery(ctx, state.cw, state.ch, state.groundY, state.timeSec);
+        drawWuxiaArchitectureDecor(ctx, state.timeSec);
+        drawSlingshotAndQiSight(ctx, state.timeSec);
+        drawBlocks(ctx);
+        for (const en of state.enemies) {
+          drawEnemyCharacter(ctx, en, state.timeSec);
+        }
+        drawEffectsAndHeroes(ctx, state.timeSec);
+
+        ctx.restore();
+
+        // Live animated hero portraits (Top HUD & Login modal)
+        const activeHero = getHeroById(state.selectedHeroId);
+        heroPortraitCtx.clearRect(0, 0, 88, 88);
+        drawHeroCharacter(heroPortraitCtx, activeHero, 44, 48, 24, Math.sin(state.timeSec * 3) * 0.08, state.timeSec, true, true);
+
+        if (!document.getElementById('loginOverlay').classList.contains('hidden')) {
+          loginHeroCtx.clearRect(0, 0, 160, 160);
+          drawHeroCharacter(loginHeroCtx, activeHero, 80, 86, 44, Math.sin(state.timeSec * 2.5) * 0.07, state.timeSec, true, true);
+        }
+
+        // Loading screen scenery preview
+        if (!document.getElementById('loadingOverlay').classList.contains('hidden')) {
+          drawBlueGreenInkScenery(loadingBgCtx, state.cw, state.ch, state.groundY, state.timeSec);
+        }
+      }
+
+      function gameLoop(now) {
+        const rawDt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+        const dt = Math.min(0.033, Math.max(0.001, rawDt));
+
+        updateSimulation(dt);
+        renderFrame();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      // -----------------------------------------------------------------------
+      // N. POINTER, TOUCH & KEYBOARD CONTROLS (AIMING & MID-FLIGHT SKILLS)
+      // -----------------------------------------------------------------------
+      function getCanvasPoint(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      function onPointerDown(e) {
+        if (state.phase === 'flying') {
+          activateActiveHeroSkill();
+          return;
+        }
+        if (state.phase !== 'aiming' || state.arrowsLeft <= 0) return;
+
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+        const distFromSlingshot = Math.hypot(pt.x - state.slingshot.x, pt.y - state.slingshot.y);
+        if (distFromSlingshot <= 125) {
+          state.pull.active = true;
+          updatePullPosition(pt.x, pt.y);
+          SoundFX.bowPull();
+          if (canvas.setPointerCapture) {
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+        }
+      }
+
+      function updatePullPosition(px, py) {
+        const dx = px - state.slingshot.x;
+        const dy = py - state.slingshot.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > state.pull.maxPull) {
+          const ratio = state.pull.maxPull / dist;
+          state.pull.x = state.slingshot.x + dx * ratio;
+          state.pull.y = state.slingshot.y + dy * ratio;
+        } else {
+          state.pull.x = px;
+          state.pull.y = py;
+        }
+      }
+
+      function onPointerMove(e) {
+        if (!state.pull.active || state.phase !== 'aiming') return;
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+        updatePullPosition(pt.x, pt.y);
+      }
+
+      function onPointerUp(e) {
+        if (!state.pull.active || state.phase !== 'aiming') return;
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+        updatePullPosition(pt.x, pt.y);
+        launchHeroFromSlingshot();
+        if (canvas.releasePointerCapture) {
+          try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+      }
+
+      canvas.addEventListener('pointerdown', onPointerDown);
+      canvas.addEventListener('pointermove', onPointerMove);
+      canvas.addEventListener('pointerup', onPointerUp);
+      canvas.addEventListener('pointercancel', onPointerUp);
+
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Space') {
+          if (state.phase === 'flying') {
+            e.preventDefault();
+            activateActiveHeroSkill();
+          }
+        } else if (e.key === 'r' || e.key === 'R') {
+          if (document.getElementById('loginOverlay').classList.contains('hidden')) {
+            loadLevel(state.currentLevelNum);
+          }
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // O. UI BINDINGS, LEVEL SELECTOR (1-30), 10 HEROES & FULLSCREEN
+      // -----------------------------------------------------------------------
+      function updateHudCounters() {
+        const lvl = getCurrentLevelDef();
+        const hero = getHeroById(state.selectedHeroId);
+        const aliveEnemies = state.enemies.filter(e => !e.defeated).length;
+
+        document.getElementById('hudHeroName').textContent = hero.name;
+        document.getElementById('hudHeroRole').textContent = hero.role.split('・')[0];
+        document.getElementById('hudSkillName').textContent = hero.skillName;
+        document.getElementById('hudSkillDesc').textContent = hero.desc;
+
+        const statusEl = document.getElementById('hudSkillStatus');
+        const skillBtn = document.getElementById('btnTriggerSkillNow');
+        if (state.phase === 'flying' && !state.skillUsedThisShot) {
+          statusEl.textContent = '可施放絕學！';
+          statusEl.className =
+            'ml-auto shrink-0 rounded-full border border-amber-300 bg-amber-400/25 px-2 py-0.5 text-[10px] font-black text-amber-200';
+          skillBtn.disabled = false;
+        } else if (state.skillUsedThisShot) {
+          statusEl.textContent = '絕學已發動';
+          statusEl.className =
+            'ml-auto shrink-0 rounded-full border border-emerald-300/30 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-bold text-emerald-200/80';
+          skillBtn.disabled = true;
+        } else {
+          statusEl.textContent = hero.shortTag;
+          statusEl.className =
+            'ml-auto shrink-0 rounded-full border border-amber-300/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200';
+          skillBtn.disabled = state.phase !== 'flying';
+        }
+
+        document.getElementById('hudStageLabel').textContent = `第 ${lvl.levelNumber} / ${LEVELS.length} 關`;
+        document.getElementById('hudStageTitle').textContent = lvl.title;
+        document.getElementById('hudArrowsLeft').textContent = String(state.arrowsLeft);
+        document.getElementById('hudEnemiesLeft').textContent = String(aliveEnemies);
+        document.getElementById('hudScore').textContent = String(state.score);
+      }
+
+      function renderHeroSelectors() {
+        const quickContainer = document.getElementById('heroQuickList');
+        const loginGrid = document.getElementById('loginHeroGrid');
+        const modalGrid = document.getElementById('heroesModalGrid');
+
+        quickContainer.innerHTML = '';
+        loginGrid.innerHTML = '';
+        modalGrid.innerHTML = '';
+
+        HEROES.forEach(h => {
+          const selected = h.id === state.selectedHeroId;
+
+          // 1. Bottom quick bar button
+          const qBtn = document.createElement('button');
+          qBtn.type = 'button';
+          qBtn.className = `shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold transition ${
+            selected
+              ? 'bg-amber-400 text-slate-950 shadow'
+              : 'bg-slate-900/75 text-teal-100 hover:bg-teal-900/80'
+          }`;
+          qBtn.textContent = h.name;
+          qBtn.addEventListener('click', () => {
+            state.selectedHeroId = h.id;
+            refreshAllUI();
+          });
+          quickContainer.appendChild(qBtn);
+
+          // 2. Login grid card
+          const lBtn = document.createElement('button');
+          lBtn.type = 'button';
+          lBtn.className = `flex flex-col items-center rounded-xl border p-1.5 text-center transition ${
+            selected
+              ? 'border-amber-300 bg-amber-400/20 text-amber-200'
+              : 'border-emerald-200/15 bg-slate-950/60 text-teal-100/85 hover:border-emerald-200/45'
+          }`;
+          lBtn.innerHTML = `
+            <span class="h-3 w-3 rounded-full" style="background:${h.primary}"></span>
+            <span class="mt-1 text-xs font-bold">${h.name}</span>
+            <span class="line-clamp-1 text-[9px] text-amber-200/80">${h.shortTag}</span>
+          `;
+          lBtn.addEventListener('click', () => {
+            state.selectedHeroId = h.id;
+            refreshAllUI();
+          });
+          loginGrid.appendChild(lBtn);
+
+          // 3. Detailed modal card
+          const mCard = document.createElement('div');
+          mCard.className = `flex items-start justify-between gap-3 rounded-xl border p-3 ${
+            selected
+              ? 'border-amber-300 bg-amber-500/15'
+              : 'border-emerald-200/20 bg-slate-950/55'
+          }`;
+          mCard.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="h-3 w-3 shrink-0 rounded-full" style="background:${h.primary}"></span>
+                <span class="text-sm font-black text-amber-200">${h.name}</span>
+                <span class="rounded bg-teal-950 px-1.5 py-0.5 text-[10px] text-emerald-200">${h.role}</span>
+              </div>
+              <div class="mt-1 text-xs font-bold text-amber-300">${h.skillName}</div>
+              <p class="mt-0.5 text-[11px] leading-snug text-teal-100/80">${h.desc}</p>
+            </div>
+            <button type="button" class="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+              selected ? 'bg-amber-400 text-slate-950' : 'jade-btn'
+            }">${selected ? '出戰中' : '選用'}</button>
+          `;
+          mCard.querySelector('button').addEventListener('click', () => {
+            state.selectedHeroId = h.id;
+            refreshAllUI();
+          });
+          modalGrid.appendChild(mCard);
+        });
+
+        const cur = getHeroById(state.selectedHeroId);
+        document.getElementById('loginSelectedHeroName').textContent = cur.name;
+        document.getElementById('loginSelectedHeroRole').textContent = cur.role;
+        document.getElementById('loginSelectedHeroSkill').textContent = cur.skillName;
+        document.getElementById('loginSelectedHeroDesc').textContent = cur.desc;
+      }
+
+      function renderLevelGrid() {
+        const grid = document.getElementById('levelGrid');
+        grid.innerHTML = '';
+
+        LEVELS.forEach(lvl => {
+          const isCur = lvl.levelNumber === state.currentLevelNum;
+          const stars = state.levelStars[lvl.levelNumber] || 0;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex flex-col items-center justify-center rounded-xl border py-2 text-xs font-bold transition ${
+            isCur
+              ? 'border-amber-300 bg-amber-400 text-slate-950 shadow'
+              : 'border-emerald-200/20 bg-slate-950/65 text-teal-100 hover:border-amber-300/70'
+          }`;
+          btn.innerHTML = `
+            <span>第 ${lvl.levelNumber} 關</span>
+            <span class="mt-0.5 text-[10px] ${isCur ? 'text-slate-900' : 'text-amber-300'}">${
+              stars > 0 ? '★'.repeat(stars) : '未破'
+            }</span>
+          `;
+          btn.addEventListener('click', () => {
+            loadLevel(lvl.levelNumber);
+            closeModal('levelSelectModal');
+          });
+          grid.appendChild(btn);
+        });
+
+        document.getElementById('loginSelectedStageText').textContent = getCurrentLevelDef().title;
+      }
+
+      function refreshAllUI() {
+        updateHudCounters();
+        renderHeroSelectors();
+        renderLevelGrid();
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      async function toggleFullscreenMode() {
+        try {
+          if (!document.fullscreenElement) {
+            const root = document.documentElement;
+            if (root.requestFullscreen) {
+              await root.requestFullscreen();
+            }
+          } else if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (_) {
+          // Graceful fallback inside sandboxed frames
+          addFloatingText(state.cw * 0.5, state.ch * 0.25, '已切換寬闊視窗模式', '#fde047');
+        }
+        resizeAllCanvases();
+      }
+
+      function bindUIEvents() {
+        document.getElementById('btnStartAdventure').addEventListener('click', () => {
+          document.getElementById('loginOverlay').classList.add('hidden');
+          loadLevel(state.currentLevelNum);
+        });
+
+        document.getElementById('loginLevelBtn').addEventListener('click', () => openModal('levelSelectModal'));
+        document.getElementById('btnOpenLevelSelect').addEventListener('click', () => openModal('levelSelectModal'));
+        document.getElementById('btnCloseLevelSelect').addEventListener('click', () => closeModal('levelSelectModal'));
+
+        document.getElementById('btnOpenHeroes').addEventListener('click', () => openModal('heroesModal'));
+        document.getElementById('btnCloseHeroes').addEventListener('click', () => closeModal('heroesModal'));
+
+        document.getElementById('btnTriggerSkillNow').addEventListener('click', () => {
+          activateActiveHeroSkill();
+        });
+
+        document.getElementById('btnRestartStage').addEventListener('click', () => {
+          loadLevel(state.currentLevelNum);
+        });
+
+        document.getElementById('btnToggleSound').addEventListener('click', e => {
+          const next = !SoundFX.isEnabled();
+          SoundFX.setEnabled(next);
+          e.currentTarget.textContent = next ? '♪' : '✕';
+        });
+
+        document.getElementById('btnToggleFullscreen').addEventListener('click', toggleFullscreenMode);
+        document.getElementById('loginFullscreenBtn').addEventListener('click', toggleFullscreenMode);
+
+        document.getElementById('btnResultReplay').addEventListener('click', () => {
+          loadLevel(state.currentLevelNum);
+        });
+
+        document.getElementById('btnResultLevels').addEventListener('click', () => {
+          closeModal('resultModal');
+          openModal('levelSelectModal');
+        });
+
+        document.getElementById('btnResultNext').addEventListener('click', () => {
+          const nextLvl = state.currentLevelNum >= LEVELS.length ? 1 : state.currentLevelNum + 1;
+          loadLevel(nextLvl);
+        });
+
+        window.addEventListener('resize', resizeAllCanvases);
+        window.addEventListener('orientationchange', () => {
+          setTimeout(resizeAllCanvases, 140);
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // P. INITIALIZATION & LOADING SEQUENCE
+      // -----------------------------------------------------------------------
+      function runLoadingSequence() {
+        const bar = document.getElementById('loadingBar');
+        const statusEl = document.getElementById('loadingStatusText');
+        const pctEl = document.getElementById('loadingPercentText');
+        const overlay = document.getElementById('loadingOverlay');
+
+        const steps = [
+          { pct: 22, text: '研墨鋪紙・勾勒青綠群山...' },
+          { pct: 48, text: '排布三十關樓閣與守衛...' },
+          { pct: 76, text: '喚醒射雕十傑與絕學特效...' },
+          { pct: 100, text: '丹青落成・恭迎大俠入陣！' }
+        ];
+
+        let idx = 0;
+        const timer = setInterval(() => {
+          if (idx >= steps.length) {
+            clearInterval(timer);
+            setTimeout(() => {
+              overlay.style.opacity = '0';
+              setTimeout(() => {
+                overlay.classList.add('hidden');
+              }, 480);
+            }, 180);
+            return;
+          }
+          const st = steps[idx++];
+          bar.style.width = `${st.pct}%`;
+          statusEl.textContent = st.text;
+          pctEl.textContent = `${st.pct}%`;
+        }, 220);
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        resizeAllCanvases();
+        bindUIEvents();
+        loadLevel(1);
+        runLoadingSequence();
+        requestAnimationFrame(gameLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
